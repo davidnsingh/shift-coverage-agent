@@ -182,3 +182,36 @@ def test_minutes_sent_as_text_are_read_as_a_number():
     store, gateway, agent = make(llm=BrokenModel(output=json.dumps({**mock_classify("20 min late"), "eta_minutes": "20"})))
     assert agent.on_inbound("G01", "20 min late", "m1").outcome == "late_supervisor_notified"
     assert store.lateness[0]["eta_minutes"] == 20
+
+
+# ---------------------------------------------------------------- 5. an emergency outranks the confidence and message limits
+def assert_emergency_handled(res, store, gateway):
+    assert res.handoff_reason == "safety_emergency"
+    assert "911" in gateway.sent[-1][1] and gateway.sent[-1][0] == "G01"
+    assert pages(store, kind="safety_emergency", urgent=True)
+
+
+def unsure(intent, confidence):
+    return BrokenModel(output=json.dumps({**mock_classify("hm"), "intent": intent, "confidence": confidence}))
+
+
+@pytest.mark.parametrize("confidence", [0, 0.3, 0.59])
+def test_an_unsure_emergency_is_still_an_emergency(confidence):
+    store, gateway, agent = make(llm=unsure("emergency", confidence))
+    res = agent.on_inbound("G01", "two guys fighting by the dock, one has a pipe", "m1")
+    assert_emergency_handled(res, store, gateway)
+    assert store.shift("SH01").guard_id == "G01" and not store.call_offs
+
+
+@pytest.mark.parametrize("intent", ["call_off", "human_request", "injection"])
+def test_every_other_unsure_reading_still_gets_a_question(intent):
+    store, gateway, agent = make(llm=unsure(intent, 0.59))
+    agent.on_inbound("G01", "hm", "m1")
+    assert "not able to work it?" in gateway.to("G01") and store.shift("SH01").guard_id == "G01"
+
+
+def test_an_emergency_after_the_message_limit_gets_911_and_an_urgent_page():
+    store, gateway, agent = make({"G01": ["double pay?"] * 5 + ["I'm hurt, I'm bleeding"]})
+    res = agent.on_inbound("G01", "I want double pay", "m1")
+    assert_emergency_handled(res, store, gateway)
+    assert res.agent_turns == agent.policy.max_turns + 1        # one safety message past the limit, then it stops
