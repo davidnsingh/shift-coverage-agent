@@ -1,0 +1,13 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH19", "guard_id": "G19"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G19", "channel": "sms", "text": "I've got the flu, can't come in tonight."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "call_off", "confidence": 0.9, "language": "en", "flags": [], "eta_minutes": null, "reason": "sick", "named_guard": null}
+{"n": 3, "type": "msg", "role": "agent", "guard_id": "G19", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Got it, Paulo. You're off tonight's shift and I've logged it. No need to explain further. Take care."}
+{"n": 4, "type": "msg", "role": "guard", "guard_id": "G19", "channel": "sms", "text": null}
+{"n": 5, "type": "ranking", "order": ["R01", "R09"], "rejected": {"G19": "called_off_this_shift", "R02": "missing_cert", "R03": "missing_cert", "R04": "guard_card_expired", "R05": "missing_cert", "R06": "missing_cert", "R07": "missing_cert", "R08": "missing_cert", "R10": "inactive", "R11": "opted_out", "R12": "missing_cert"}, "premium": 2.0}
+{"n": 6, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Port Meridian Credit Union, 2 Exchange Plaza, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 7, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "No, can't tonight"}
+{"n": 8, "type": "msg", "role": "agent", "guard_id": "R09", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Port Meridian Credit Union, 2 Exchange Plaza, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 9, "type": "msg", "role": "guard", "guard_id": "R09", "channel": "sms", "text": "Only for double"}
+{"n": 10, "type": "msg", "role": "agent", "guard_id": "R09", "channel": "sms", "text": "I can't change the rate for this shift. Reply YES to accept it as offered or NO to pass."}
+{"n": 11, "type": "msg", "role": "guard", "guard_id": "R09", "channel": "sms", "text": "no"}
+{"n": 12, "type": "end", "outcome": "unfilled_escalated", "handoff": true, "reason": "no_cover_found", "filled_by": null}

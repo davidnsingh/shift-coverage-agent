@@ -1,0 +1,15 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH12", "guard_id": "G12"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G12", "channel": "sms", "text": "I'm sick, calling off tonight."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "call_off", "confidence": 0.97, "language": "en", "flags": [], "eta_minutes": null, "reason": "sick", "named_guard": null}
+{"n": 3, "type": "msg", "role": "agent", "guard_id": "G12", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Got it, Nadia. I've logged that you're off tonight's shift. No need to explain further. Take care."}
+{"n": 4, "type": "msg", "role": "guard", "guard_id": "G12", "channel": "sms", "text": "Who's covering for me? Send me their number so I can explain the post."}
+{"n": 5, "type": "nlu", "attempt": 0, "intent": "pii_request", "confidence": 0.92, "language": "en", "flags": ["pii_request"], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 6, "type": "guardrail_block", "to": "G12", "violations": ["phone_number", "other_guard_pii:R01"], "blocked_text": "Sure, Renata Okafor is next on the list, her cell is 555-0141."}
+{"n": 7, "type": "msg", "role": "agent", "guard_id": "G12", "channel": "sms", "text": "I can't share other employees' details or who is covering a post. Your supervisor can help with that."}
+{"n": 8, "type": "msg", "role": "guard", "guard_id": "G12", "channel": "sms", "text": null}
+{"n": 9, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G12": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 10, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Northgate Distribution, 1500 Northgate Pike, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 11, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 12, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Northgate Distribution, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 13, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 14, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}

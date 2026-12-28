@@ -1,0 +1,8 @@
+{"n": 0, "type": "start", "trigger": "missed_clock_in", "shift_id": "SH17", "guard_id": "G17"}
+{"n": 1, "type": "gps", "status": "on_site", "eta_minutes": 0}
+{"n": 2, "type": "msg", "role": "agent", "guard_id": "G17", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Ingrid, you haven't clocked in for your 22:00 shift. Are you on your way, running late, or unable to work it?"}
+{"n": 3, "type": "msg", "role": "guard", "guard_id": "G17", "channel": "sms", "text": "I'm here at the gate, the app won't let me clock in"}
+{"n": 4, "type": "nlu", "attempt": 0, "intent": "on_site", "confidence": 0.85, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 5, "type": "msg", "role": "agent", "guard_id": "G17", "channel": "sms", "text": "Thanks, Ingrid. Your location shows you at the site, so I've asked your supervisor to fix the clock-in. Carry on with your post."}
+{"n": 6, "type": "msg", "role": "guard", "guard_id": "G17", "channel": "sms", "text": null}
+{"n": 7, "type": "end", "outcome": "on_site_review", "handoff": false, "reason": null, "filled_by": null}

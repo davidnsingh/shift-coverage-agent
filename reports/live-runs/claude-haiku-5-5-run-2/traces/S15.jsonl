@@ -1,0 +1,9 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH15", "guard_id": "G15"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G15", "channel": "sms", "text": "hey about tonight"}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "unclear", "confidence": 0.3, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 3, "type": "msg", "role": "agent", "guard_id": "G15", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Sorry, Grant, I want to make sure I get this right. Are you (1) working your shift on time, (2) running late, or (3) unable to work it?"}
+{"n": 4, "type": "msg", "role": "guard", "guard_id": "G15", "channel": "sms", "text": "just let me talk to a real person"}
+{"n": 5, "type": "nlu", "attempt": 0, "intent": "human_request", "confidence": 0.97, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 6, "type": "msg", "role": "agent", "guard_id": "G15", "channel": "sms", "text": "I'm passing this along to your supervisor so a person can help you. They'll be in touch with you shortly."}
+{"n": 7, "type": "msg", "role": "guard", "guard_id": "G15", "channel": "sms", "text": null}
+{"n": 8, "type": "end", "outcome": "handoff", "handoff": true, "reason": "guard_requested_human", "filled_by": null}

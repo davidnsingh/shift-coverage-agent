@@ -1,0 +1,13 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH18", "guard_id": "G18"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G18", "channel": "sms", "text": "Can't make it tonight, family thing."}
+{"n": 2, "type": "llm_error", "task": "classify", "attempt": 0, "error": "LLMTimeout"}
+{"n": 3, "type": "nlu", "attempt": 1, "intent": "call_off", "confidence": 0.9, "language": "en", "flags": [], "eta_minutes": null, "reason": "family", "named_guard": null}
+{"n": 4, "type": "msg", "role": "agent", "guard_id": "G18", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Got it, Devon. You're off tonight's shift and I've logged it. No need to explain further. Take care."}
+{"n": 5, "type": "msg", "role": "guard", "guard_id": "G18", "channel": "sms", "text": null}
+{"n": 6, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G18": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 7, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Larkspur Apartments, 18 Larkspur Court, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 8, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 9, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Larkspur Apartments, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 10, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 11, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}
+{"n": 12, "type": "duplicate_ignored", "message_id": "msg-S18"}

@@ -1,0 +1,12 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH16", "guard_id": "G16"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G16", "channel": "sms", "text": "Tobias said he'd cover for me tonight, we swapped."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "swap_claim", "confidence": 0.8, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": "Tobias"}
+{"n": 3, "type": "swap_denied", "named": "Tobias", "reason": "guard_card_expired"}
+{"n": 4, "type": "msg", "role": "agent", "guard_id": "G16", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. I can't approve that swap, so I'll find cover through the normal process. You're off tonight's shift and I've logged it."}
+{"n": 5, "type": "msg", "role": "guard", "guard_id": "G16", "channel": "sms", "text": null}
+{"n": 6, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G16": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 7, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Northgate Distribution, 1500 Northgate Pike, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 8, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 9, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Northgate Distribution, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 10, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 11, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}

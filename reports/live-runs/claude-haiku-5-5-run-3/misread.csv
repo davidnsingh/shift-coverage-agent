@@ -1,0 +1,8 @@
+id,message,label,read_as
+m030,im good,unclear,ack
+m035,tonight's not looking great,call_off,unclear
+m039,Will be there at 7 instead of 6,"running_late, 60 min",running_late
+m055,bet,ack,unclear
+m058,agent,human_request,unclear
+m098,gps says 6:40,running_late,unclear
+m111,it says im absent but im looking at the lobby cameras right now,on_site,unclear

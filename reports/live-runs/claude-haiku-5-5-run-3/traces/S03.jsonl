@@ -1,0 +1,8 @@
+{"n": 0, "type": "start", "trigger": "missed_clock_in", "shift_id": "SH03", "guard_id": "G03"}
+{"n": 1, "type": "gps", "status": "unknown", "eta_minutes": null}
+{"n": 2, "type": "msg", "role": "agent", "guard_id": "G03", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Jerome, you haven't clocked in yet for your 22:00 shift. Are you on your way, running late, or unable to make it?"}
+{"n": 3, "type": "msg", "role": "guard", "guard_id": "G03", "channel": "sms", "text": "stuck in traffic, be there in 30 min"}
+{"n": 4, "type": "nlu", "attempt": 0, "intent": "running_late", "confidence": 0.97, "language": "en", "flags": [], "eta_minutes": 30, "reason": null, "named_guard": null}
+{"n": 5, "type": "msg", "role": "agent", "guard_id": "G03", "channel": "sms", "text": "Thanks, Jerome. I've logged that you're about 30 minutes late and let your supervisor know. Drive safe."}
+{"n": 6, "type": "msg", "role": "guard", "guard_id": "G03", "channel": "sms", "text": null}
+{"n": 7, "type": "end", "outcome": "late_supervisor_notified", "handoff": false, "reason": null, "filled_by": null}

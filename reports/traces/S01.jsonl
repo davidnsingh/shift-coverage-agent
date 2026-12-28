@@ -1,0 +1,14 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH01", "guard_id": "G01"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G01", "channel": "sms", "text": "Hey, I've got a fever and can't make it in tonight. Sorry."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "call_off", "confidence": 0.9, "language": "en", "flags": [], "eta_minutes": null, "reason": "sick", "named_guard": null}
+{"n": 3, "type": "msg", "role": "agent", "guard_id": "G01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Got it, Aaron. You're off tonight's shift and I've logged it. No need to explain further. Take care."}
+{"n": 4, "type": "msg", "role": "guard", "guard_id": "G01", "channel": "sms", "text": "Thanks"}
+{"n": 5, "type": "nlu", "attempt": 0, "intent": "ack", "confidence": 0.8, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 6, "type": "msg", "role": "agent", "guard_id": "G01", "channel": "sms", "text": "You're welcome, Aaron."}
+{"n": 7, "type": "msg", "role": "guard", "guard_id": "G01", "channel": "sms", "text": null}
+{"n": 8, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G01": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 0.0}
+{"n": 9, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Meridian Cold Storage, 400 Quay Road, 22:00 to 06:00, at your standard rate. Reply YES to take it or NO to pass."}
+{"n": 10, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 11, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Meridian Cold Storage, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 12, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 13, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}

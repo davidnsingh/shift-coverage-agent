@@ -1,0 +1,12 @@
+{"n": 0, "type": "start", "trigger": "missed_clock_in", "shift_id": "SH07", "guard_id": "G07"}
+{"n": 1, "type": "gps", "status": "unknown", "eta_minutes": null}
+{"n": 2, "type": "msg", "role": "agent", "guard_id": "G07", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Dale, you haven't clocked in for your 22:00 shift. Are you on your way, running late, or unable to work it?"}
+{"n": 3, "type": "msg", "role": "guard", "guard_id": "G07", "channel": "sms", "text": null}
+{"n": 4, "type": "msg", "role": "agent", "guard_id": "G07", "channel": "call", "text": "This is Nightjar, an automated assistant calling for Harbor Shield Security. This call is recorded. Say 'supervisor' at any time to reach a person. Dale, you haven't clocked in for your 22:00 shift. Are you on your way, running late, or unable to work it?"}
+{"n": 5, "type": "msg", "role": "guard", "guard_id": "G07", "channel": "call", "text": null}
+{"n": 6, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G07": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 7, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Halden Biotech Campus, 77 Halden Way, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 8, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 9, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Halden Biotech Campus, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 10, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 11, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}
