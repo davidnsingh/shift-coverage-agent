@@ -84,6 +84,7 @@ Found by adversarial testing, covered by `tests/test_safety_regressions.py`:
 - "I'm hurt" or "HELP" in reply to a shift offer counted as a no, and "yes but not tonight" counted as a yes.
 - A text that failed to send crashed the agent, leaving the shift open and nobody told.
 - An emergency reported while the model was down got no 911 message and no urgent page.
+- An emergency the model was under 0.6 sure of got a clarifying question, and one sent after the message limit got an ordinary handoff. Neither got the 911 message or an urgent page.
 - Model errors other than a timeout, and output of the wrong shape, crashed the agent.
 - A confidence of 95 or NaN, where 0 to 1 is allowed, counted as certain, and `true` minutes late was logged as 1 (`tests/test_real_model.py`).
 

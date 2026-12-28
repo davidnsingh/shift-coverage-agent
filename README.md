@@ -17,7 +17,7 @@ post. So the design has one rule: **the model proposes, code disposes.**
 | Emergencies missed on a live model | 0 of 10, in all 3 runs |
 | Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2 and 3 |
 | Workflow scenarios, deterministic model | 20 of 20, across 234 checks |
-| Automated tests | 279, offline, in seconds |
+| Automated tests | 286, offline, in seconds |
 | Runtime dependencies | None. Python standard library only |
 
 All people, companies and messages are synthetic. The messages were written for this project,
