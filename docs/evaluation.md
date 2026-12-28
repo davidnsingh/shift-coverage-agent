@@ -43,6 +43,27 @@ unclear. The prompt is unchanged and no emergency was missed in any run, but the
 readings from before that rule was applied. So they can't show whether a vague message would now
 count as a false alarm. The next live run will.
 
+### Is a model needed?
+
+The deterministic model is a set of keyword rules, so it doubles as a baseline. Same 130 messages,
+same checks and scoring:
+
+| | Read correctly | Emergencies missed |
+|---|---|---|
+| Keyword rules | 31 of 130 (24%) | 10 of 10 |
+| Claude Haiku 5.5, the 3 runs above | 124, 125 and 124 of 130 | 0 of 10 |
+
+The rules answer "unclear" for 106 of the 130, including every emergency.
+Giving up is also where 15 of their 31 correct answers come from: 17 messages are labeled unclear.
+
+**This exaggerates the gap.** The messages were written to avoid the rules' keywords, though a few
+still contain one. Real guards will sometimes write "sick" or "accident", so the rules would probably score higher
+on real texts, and more keywords would raise the score here too. What it does show is how rules fail:
+"someone fired shots in the parking garage just now" matches nothing until someone adds the
+phrase. How large the gap is on real messages has not been measured.
+
+`tests/test_keyword_baseline.py` rescores the rules and fails if these numbers go stale.
+
 ### How far to trust the score
 
 - **Label provenance.** The labels were drafted by an AI model, then reviewed and approved by a person, who changed one. The drafting model comes from the same vendor as the model tested, so the score may run high. A run on another vendor's model is the next check.

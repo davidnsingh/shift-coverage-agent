@@ -38,7 +38,7 @@ def test_documents_state_how_often_the_rules_give_up(baseline):
     read_unclear = right_unclear + sum(n for (_, got), n in baseline["mix_ups"].items() if got == "unclear")
     assert f'"unclear" for {read_unclear} of the {baseline["total"]}' in text
     assert f"{right_unclear} of their {baseline['right']} correct" in text
-    assert f"{labeled_unclear} messages labeled unclear" in text
+    assert f"{labeled_unclear} messages are labeled unclear" in text
 
 
 def test_the_license_is_mit():
