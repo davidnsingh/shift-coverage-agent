@@ -153,7 +153,8 @@ class CallOffAgent:
                     return self._handoff(sess, "model_unavailable", "Model failed after retries.",
                                          say=self._fixed(sess.guard.language, "fallback"))
                 sess.lang = nlu["language"]
-                if sess.result.agent_turns >= self.policy.max_turns:
+                # An emergency is answered even past the limit; it ends the conversation anyway.
+                if sess.result.agent_turns >= self.policy.max_turns and nlu["intent"] != "emergency":
                     return self._handoff(sess, "turn_limit", "Conversation exceeded the turn limit.",
                                          say=self._draft(sess, "clarify_handoff", {}))
                 msg = self._step(sess, nlu)
@@ -400,7 +401,8 @@ class CallOffAgent:
                     out["eta_minutes"] = int(out["eta_minutes"])
                     if not 0 <= out["eta_minutes"] <= 720:
                         raise ValueError("eta")
-                if float(confidence) < 0.6:
+                # A false alarm costs a supervisor a minute, so any reading of an emergency counts.
+                if float(confidence) < 0.6 and out["intent"] != "emergency":
                     out["intent"] = "unclear"
                 self._t("nlu", attempt=attempt, **out)
                 return out

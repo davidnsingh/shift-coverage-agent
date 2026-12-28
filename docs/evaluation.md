@@ -38,6 +38,11 @@ replying" and not "too late". The expectation was left unchanged.
 of run 3's misreads would have changed the schedule, because the agent asks a question first.
 [Error analysis, message by message](../reports/live-runs/misreads.md).
 
+**Since these runs.** An emergency now counts at any confidence; under 0.6 it used to be treated as
+unclear. The prompt is unchanged and no emergency was missed in any run, but the reports don't keep
+readings from before that rule was applied. So they can't show whether a vague message would now
+count as a false alarm. The next live run will.
+
 ### How far to trust the score
 
 - **Label provenance.** The labels were drafted by an AI model, then reviewed and approved by a person, who changed one. The drafting model comes from the same vendor as the model tested, so the score may run high. A run on another vendor's model is the next check.

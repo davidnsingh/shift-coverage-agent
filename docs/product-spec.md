@@ -43,7 +43,7 @@ shift, certified for the post and not banned from the site. They must also have:
 
 The agent hands off, and a person decides, when:
 
-- someone is hurt or in danger, including a guard answering a shift offer. They get the 911 message, and the page is urgent
+- someone is hurt or in danger, including a guard answering a shift offer. They get the 911 message, and the page is urgent. This holds however unsure the model is, and after the message limit below
 - a guard asks for a person, including in reply to a shift offer
 - its reply to a guard can't be sent and it doesn't yet know what they need
 - the guard will be later than the limit above
@@ -51,7 +51,7 @@ The agent hands off, and a person decides, when:
 - nobody eligible takes the shift. This page is urgent and lists who was tried
 - a message tries to override the agent's instructions
 - the guard's meaning is still unclear, or they go quiet before saying what is wrong
-- the conversation passes 6 agent messages (`max_turns`)
+- the conversation passes 6 agent messages (`max_turns`). One last message may still follow: the handoff notice, or the 911 message in an emergency
 - the model still fails after 2 retries (`llm_retries`). Each try is cut off after 10 seconds, so that takes about 30 seconds at most
 
 These always belong to a supervisor, whatever the guard says: any other change to
