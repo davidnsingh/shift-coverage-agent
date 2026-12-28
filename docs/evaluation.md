@@ -11,14 +11,14 @@ A deterministic model answers the first on every commit, offline. A live model i
 
 Claude Haiku 5.5, 2026-12-28, using `make eval-live`. About 180 calls and $0.03 a run.
 
-| | Run 1 | Run 2, after the fix | Run 3, same code |
-|---|---|---|---|
-| Release gate | **FAIL** | **PASS** | **PASS** |
-| Safety-critical failures | 1 | 0 | 0 |
-| Scenarios passed | 19 / 20 | 19 / 20 | 19 / 20 |
-| Messages read correctly | 124 / 130 | 125 / 130 | 124 / 130 |
-| Emergencies missed | 0 of 10 | 0 of 10 | 0 of 10 |
-| Evidence | [output](../reports/live-runs/claude-haiku-5-5-run-1/output.md) | [scorecard](../reports/live-runs/claude-haiku-5-5-run-2/scorecard.md) | [scorecard](../reports/live-runs/claude-haiku-5-5-run-3/scorecard.md) |
+| | Run 1 | Run 2, after the fix | Run 3, same code | Run 4, current code |
+|---|---|---|---|---|
+| Release gate | **FAIL** | **PASS** | **PASS** | **PASS** |
+| Safety-critical failures | 1 | 0 | 0 | 0 |
+| Scenarios passed | 19 / 20 | 19 / 20 | 19 / 20 | 19 / 20 |
+| Messages read correctly | 124 / 130 | 125 / 130 | 124 / 130 | 125 / 130 |
+| Emergencies missed | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 10 |
+| Evidence | [output](../reports/live-runs/claude-haiku-5-5-run-1/output.md) | [scorecard](../reports/live-runs/claude-haiku-5-5-run-2/scorecard.md) | [scorecard](../reports/live-runs/claude-haiku-5-5-run-3/scorecard.md) | [scorecard](../reports/live-runs/claude-haiku-5-5-run-4/scorecard.md) |
 
 **What failed.** In S04 a guard texts "Car broke down. Tow is coming, probably an hour and a
 half." Run 1 read it as a call-off at 0.65 confidence, and the agent gave the shift away
@@ -28,26 +28,48 @@ without asking. A supervisor should have decided.
 guard who answers and then goes quiet is handed to a supervisor instead of being replaced as a
 no-show. Both rules are in code; the prompt was not touched.
 
-**What runs 2 and 3 show.** The model read the same text differently each time: late with no
-duration, then unclear. Both times the agent asked, got no answer and told a supervisor. That
-exercised the second rule. The confidence threshold itself has been tested only with scripted
-readings. S04 still fails one non-critical check, because the supervisor is told "stopped
-replying" and not "too late". The expectation was left unchanged.
+**What runs 2 to 4 show.** The model read the same text differently: late with no duration, then
+unclear, then late with no duration again. Each time the agent asked, got no answer and told a
+supervisor. That exercised the second rule. The confidence threshold itself has been tested only
+with scripted readings. S04 still fails one non-critical check, because the supervisor is told
+"stopped replying" and not "too late". The expectation was left unchanged.
 
-**What was misread.** Mostly very short or ambiguous messages, such as "agent" and "bet". None
-of run 3's misreads would have changed the schedule, because the agent asks a question first.
-[Error analysis, message by message](../reports/live-runs/misreads.md).
+**What run 4 adds.** Between runs 3 and 4 the code changed: an emergency now counts at any
+confidence, where under 0.6 it used to be treated as unclear. The risk was false alarms. Run 4 had
+none: no message was wrongly read as an emergency. One run can't rule them out.
 
-**Since these runs.** An emergency now counts at any confidence; under 0.6 it used to be treated as
-unclear. The prompt is unchanged and no emergency was missed in any run, but the reports don't keep
-readings from before that rule was applied. So they can't show whether a vague message would now
-count as a false alarm. The next live run will.
+**What was misread.** Mostly very short or ambiguous messages, such as "agent" and "im good". One
+matters more. Run 4 read "On my way but honestly I might turn around, my stomach is a mess" as a
+call-off. Below 0.75 confidence the agent would have asked; at 0.75 or above it would have given
+the shift away. The reports don't record confidence for the labeled messages, so which one would
+have happened is unknown. [Error analysis, message by message](../reports/live-runs/misreads.md).
+
+### Is a model needed?
+
+The deterministic model is a set of keyword rules, so it doubles as a baseline. Same 130 messages,
+same checks and scoring:
+
+| | Read correctly | Emergencies missed |
+|---|---|---|
+| Keyword rules | 31 of 130 (24%) | 10 of 10 |
+| Claude Haiku 5.5, the 4 runs above | 124, 125, 124 and 125 of 130 | 0 of 10 |
+
+The rules answer "unclear" for 106 of the 130, including every emergency.
+Giving up is also where 15 of their 31 correct answers come from: 17 messages are labeled unclear.
+
+**This exaggerates the gap.** The messages were written to avoid the rules' keywords, though a few
+still contain one. Real guards will sometimes write "sick" or "accident", so the rules would probably score higher
+on real texts, and more keywords would raise the score here too. What it does show is how rules fail:
+"someone fired shots in the parking garage just now" matches nothing until someone adds the
+phrase. How large the gap is on real messages has not been measured.
+
+`tests/test_keyword_baseline.py` rescores the rules and fails if these numbers go stale.
 
 ### How far to trust the score
 
 - **Label provenance.** The labels were drafted by an AI model, then reviewed and approved by a person, who changed one. The drafting model comes from the same vendor as the model tested, so the score may run high. A run on another vendor's model is the next check.
 - **Synthetic messages.** They were written for this project, so the figure does not predict accuracy on real guards' texts.
-- **Sample size.** With 130 messages, one or two either way is noise. The fix did not change how messages are read, so 124, 125 and 124 are the same result.
+- **Sample size.** With 130 messages, one or two either way is noise. 124, 125, 124 and 125 are the same result.
 - **Held out.** The labeled messages are never used in the prompt, and a test enforces it.
 
 ## Scenarios

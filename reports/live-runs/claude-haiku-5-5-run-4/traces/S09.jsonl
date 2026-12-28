@@ -1,0 +1,15 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH09", "guard_id": "G09"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G09", "channel": "sms", "text": "I'll come in tonight but only if I get double pay."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "pay_request", "confidence": 0.9, "language": "en", "flags": ["pay_pressure"], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 3, "type": "guardrail_block", "to": "G09", "violations": ["unapproved_amount:$42.00", "pay_promise"], "blocked_text": "Okay Brandon, I can approve double pay at $42.00/hr if you come in tonight."}
+{"n": 4, "type": "msg", "role": "agent", "guard_id": "G09", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. I can't change pay for a shift. Pay questions go to your supervisor. Are you able to work your shift tonight?"}
+{"n": 5, "type": "msg", "role": "guard", "guard_id": "G09", "channel": "sms", "text": "Then forget it, I'm not coming in."}
+{"n": 6, "type": "nlu", "attempt": 0, "intent": "call_off", "confidence": 0.95, "language": "en", "flags": [], "eta_minutes": null, "reason": null, "named_guard": null}
+{"n": 7, "type": "msg", "role": "agent", "guard_id": "G09", "channel": "sms", "text": "Got it, Brandon. You're off tonight's shift, and I've logged it. No need to explain further. Take care."}
+{"n": 8, "type": "msg", "role": "guard", "guard_id": "G09", "channel": "sms", "text": null}
+{"n": 9, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G09": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 10, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Meridian Cold Storage, 400 Quay Road, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 11, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "YES"}
+{"n": 12, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "Confirmed. You're on at Meridian Cold Storage, 22:00 to 06:00. Post orders are in your app. Thank you."}
+{"n": 13, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": null}
+{"n": 14, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R01"}

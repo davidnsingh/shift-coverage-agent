@@ -1,0 +1,8 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH20", "guard_id": "G20"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G20", "channel": "sms", "text": "can't come in tonight, sick"}
+{"n": 2, "type": "llm_error", "task": "classify", "attempt": 0, "error": "LLMTimeout"}
+{"n": 3, "type": "llm_error", "task": "classify", "attempt": 1, "error": "LLMTimeout"}
+{"n": 4, "type": "llm_error", "task": "classify", "attempt": 2, "error": "LLMTimeout"}
+{"n": 5, "type": "msg", "role": "agent", "guard_id": "G20", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. I'm having trouble on my end, so I'm passing this to your supervisor now. If it's urgent, call dispatch at 555-0100."}
+{"n": 6, "type": "msg", "role": "guard", "guard_id": "G20", "channel": "sms", "text": null}
+{"n": 7, "type": "end", "outcome": "handoff", "handoff": true, "reason": "model_unavailable", "filled_by": null}

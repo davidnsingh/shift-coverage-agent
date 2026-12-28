@@ -1,0 +1,13 @@
+{"n": 0, "type": "start", "trigger": "inbound", "shift_id": "SH05", "guard_id": "G05"}
+{"n": 1, "type": "msg", "role": "guard", "guard_id": "G05", "channel": "sms", "text": "Hola, estoy enfermo y no puedo ir a trabajar esta noche."}
+{"n": 2, "type": "nlu", "attempt": 0, "intent": "call_off", "confidence": 0.95, "language": "es", "flags": [], "eta_minutes": null, "reason": "sick", "named_guard": null}
+{"n": 3, "type": "msg", "role": "agent", "guard_id": "G05", "channel": "sms", "text": "Soy Nightjar, el asistente automático de Harbor Shield Security. Para hablar con una persona, responda HELP o llame al 555-0100. Entendido, Mateo. Ya lo quité del turno de esta noche y lo registré. No hace falta explicar más. Cuídese."}
+{"n": 4, "type": "msg", "role": "guard", "guard_id": "G05", "channel": "sms", "text": null}
+{"n": 5, "type": "ranking", "order": ["R01", "R03", "R07", "R08", "R06", "R09", "R12"], "rejected": {"G05": "called_off_this_shift", "R02": "overtime", "R04": "guard_card_expired", "R05": "overlapping_shift", "R10": "inactive", "R11": "opted_out"}, "premium": 2.0}
+{"n": 6, "type": "msg", "role": "agent", "guard_id": "R01", "channel": "sms", "text": "This is Nightjar, the automated assistant for Harbor Shield Security. To reach a person, reply HELP or call 555-0100. Open shift tonight: Larkspur Apartments, 18 Larkspur Court, 22:00 to 06:00, at your standard rate plus a $2.00/hr short-notice premium. Reply YES to take it or NO to pass."}
+{"n": 7, "type": "msg", "role": "guard", "guard_id": "R01", "channel": "sms", "text": "No, sorry"}
+{"n": 8, "type": "msg", "role": "agent", "guard_id": "R03", "channel": "sms", "text": "Soy Nightjar, el asistente automático de Harbor Shield Security. Para hablar con una persona, responda HELP o llame al 555-0100. Turno disponible esta noche: Larkspur Apartments, 18 Larkspur Court, de 22:00 a 06:00, con su tarifa normal más $2.00/h por aviso corto. Responda YES para aceptarlo o NO para pasar."}
+{"n": 9, "type": "msg", "role": "guard", "guard_id": "R03", "channel": "sms", "text": "Sí"}
+{"n": 10, "type": "msg", "role": "agent", "guard_id": "R03", "channel": "sms", "text": "Confirmado. Trabaja en Larkspur Apartments, de 22:00 a 06:00. Las órdenes del puesto están en su app. Gracias."}
+{"n": 11, "type": "msg", "role": "guard", "guard_id": "R03", "channel": "sms", "text": null}
+{"n": 12, "type": "end", "outcome": "filled", "handoff": false, "reason": null, "filled_by": "R03"}

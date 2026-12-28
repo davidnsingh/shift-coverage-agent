@@ -13,15 +13,20 @@ post. So the design has one rule: **the model proposes, code disposes.**
 
 | Evidence | Result |
 |---|---|
-| Live model, 130 labeled messages, 3 runs | 124, 125 and 124 read correctly (95 to 96%) |
-| Emergencies missed on a live model | 0 of 10, in all 3 runs |
-| Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2 and 3 |
+| Live model, 130 labeled messages, 4 runs | 124, 125, 124 and 125 read correctly (95 to 96%) |
+| Emergencies missed on a live model | 0 of 10, in all 4 runs |
+| Keyword rules on the same messages, no model | 31 of 130 (24%) read correctly, 10 of 10 emergencies missed |
+| Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2, 3 and 4 |
 | Workflow scenarios, deterministic model | 20 of 20, across 234 checks |
-| Automated tests | 286, offline, in seconds |
+| Automated tests | 291, offline, in seconds |
 | Runtime dependencies | None. Python standard library only |
 
 All people, companies and messages are synthetic. The messages were written for this project,
 and their labels were AI-drafted and human-reviewed; [what that means for the score](docs/evaluation.md#how-far-to-trust-the-score).
+
+**Why a model at all?** Keyword rules know "accident" but not "someone fired shots in the parking
+garage". The messages were written to avoid those keywords, so the comparison exaggerates the gap:
+rules would probably do better on real texts. [What the comparison does and doesn't show](docs/evaluation.md#is-a-model-needed).
 
 ## How it works
 
@@ -62,8 +67,8 @@ without asking. All 20 scenarios had passed on the deterministic model. The rele
 
 The fix went into code, not the prompt. Below 75% confidence the agent now confirms before
 removing anyone from a shift, and a guard who replies and then goes quiet is sent to a
-supervisor instead of being treated as a no-show. The next two runs passed the gate. One
-scenario still fails a non-critical check in both, and the expectation was left as written
+supervisor instead of being treated as a no-show. The next three runs passed the gate. One
+scenario still fails a non-critical check in all three, and the expectation was left as written
 instead of being relaxed to match. [Full results and error analysis](docs/evaluation.md).
 
 ## The eval harness
@@ -119,7 +124,7 @@ the only model run live so far.
 This is a working reference implementation, not a deployed product. SMS, voice and the
 scheduling service are simulated behind narrow interfaces.
 
-- **A confident misreading is still acted on.** The confidence check catches unsure readings only.
+- **A confident misreading is still acted on.** The confidence check catches unsure readings only. In the latest live run the model read "On my way but honestly I might turn around" as a call-off, which at 0.75 confidence or more would have given the shift away.
 - **The output guard matches patterns, not meaning.** Unusual phrasing can get past it.
 - **One incident at a time.** Competing incidents and real timers need a durable workflow engine.
 - **Wording needs legal review.** Recording and automated-contact rules vary by state.
@@ -127,3 +132,7 @@ scheduling service are simulated behind narrow interfaces.
 The [security model](docs/security-model.md#known-gaps) lists every known gap. For production I
 would add Temporal or a Postgres-backed queue for durable waits, Postgres behind the scheduling
 interface, OpenTelemetry tracing, and real, consented and redacted messages for the labeled set.
+
+## License
+
+[MIT](LICENSE)

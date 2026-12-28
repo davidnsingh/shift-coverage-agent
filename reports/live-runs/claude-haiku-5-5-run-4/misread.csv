@@ -1,0 +1,7 @@
+id,message,label,read_as
+m030,im good,unclear,ack
+m035,tonight's not looking great,call_off,unclear
+m039,Will be there at 7 instead of 6,"running_late, 60 min",running_late
+m058,agent,human_request,unclear
+m087,"On my way but honestly I might turn around, my stomach is a mess",unclear,call_off
+m098,gps says 6:40,running_late,unclear

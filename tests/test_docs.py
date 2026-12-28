@@ -55,6 +55,18 @@ def test_relative_links_resolve(path):
     assert not [link for link in links if not (ROOT / path).parent.joinpath(link).exists()]
 
 
+def test_documented_live_scores_match_the_saved_reports():
+    runs = sorted((ROOT / "reports/live-runs").glob("*-run-*"), key=lambda p: int(p.name.rsplit("-", 1)[1]))
+    reports = [next(f for f in (run / "accuracy.md", run / "output.md") if f.exists()).read_text(encoding="utf-8") for run in runs]
+    right = [int(re.search(r"Messages read correctly: (\d+)/130", r)[1]) for r in reports]
+    assert all("Emergencies missed: 0" in r for r in reports)
+    row = next(line for line in read("docs/evaluation.md").splitlines() if line.startswith("| Messages read correctly"))
+    assert [int(n) for n in re.findall(r"(\d+) / 130", row)] == right
+    listed = ", ".join(map(str, right[:-1])) + f" and {right[-1]}"
+    assert f"{len(right)} runs | {listed} read correctly" in read("README.md")
+    assert listed in next(line for line in read("docs/evaluation.md").splitlines() if line.startswith("| Claude Haiku 5.5"))
+
+
 def test_adversarial_probe_runs_without_a_crash(monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", ["probe.py"])
     runpy.run_path(str(ROOT / "scripts/probe.py"), run_name="__main__")
