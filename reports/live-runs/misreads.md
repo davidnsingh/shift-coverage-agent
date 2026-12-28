@@ -1,4 +1,22 @@
-# Error analysis: Claude Haiku 5.5, run 3
+# Error analysis: Claude Haiku 5.5, runs 3 and 4
+
+## Run 4, current code
+
+Five of 130 messages, plus m039 again without its minutes. Four of the five were misread the same
+way in run 3: m030 "im good", m035 "tonight's not looking great", m058 "agent" and m098 "gps says
+6:40". The table below covers them. The fifth is new, and it is the most serious misread so far:
+
+| # | Message | Label | Read as | What the agent does | Is the label clear? |
+|---|---|---|---|---|---|
+| m087 | "On my way but honestly I might turn around, my stomach is a mess" | `unclear` | `call_off` | Below 0.75 confidence, asks. At 0.75 or above, takes them off the shift and offers it to someone else | Clear: they haven't said they won't work |
+
+The report doesn't record confidence for the labeled messages. This one was at least 0.6, because
+anything lower is treated as unclear. Both outcomes were checked by replaying the reading at 0.65
+and at 0.8.
+
+Run 3's other two misreads, m055 "bet" and m111, were read correctly this time.
+
+## Run 3
 
 Six of 130 messages, plus one where it got the meaning but not the minutes. None would
 have changed the schedule. The agent asks a question, and if the guard goes quiet, a
