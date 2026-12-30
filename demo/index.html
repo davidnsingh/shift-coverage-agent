@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Shift Coverage Agent: live demo</title>
+<meta name="description" content="Play a security guard who can't work tonight and watch each decision the agent makes.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>An AI agent that covers a guard's missed shift</h1>
+  <p><a href="https://github.com/davidnsingh/shift-coverage-agent">See the code</a></p>
+</header>
+<main>
+  <section id="phone-column" aria-labelledby="phone-title">
+    <div class="top">
+      <h2 id="phone-title">Your phone</h2>
+      <button id="menu-button" type="button" aria-expanded="false" aria-controls="menu" disabled>Situations <span aria-hidden="true">▾</span></button>
+    </div>
+    <div id="menu" hidden>
+      <div class="top">
+        <h2>Pick a situation <small id="count"></small></h2>
+        <button id="menu-close" type="button">Close</button>
+      </div>
+      <nav id="situations" aria-label="Situations"></nav>
+    </div>
+    <p id="you" class="sub"></p>
+    <div id="phone" class="scroll" role="log" aria-label="Your conversation" tabindex="0"></div>
+    <div id="welcome">
+      <p><b>You're a security guard with a shift tonight.</b> Pick a situation and watch the agent keep your post covered, or bring in a supervisor when a person should decide.</p>
+      <button id="begin" type="button" class="main" disabled>Starting, a few seconds</button>
+      <button id="browse" type="button" disabled>Pick a situation</button>
+    </div>
+    <div id="lesson" role="status" hidden>
+      <p><b>What this shows:</b> <span id="lesson-text"></span></p>
+      <button id="next" type="button" class="main"></button>
+      <button id="again" type="button">Play again</button>
+    </div>
+    <div id="replies" hidden>
+      <b>Your turn</b>
+      <div id="options"></div>
+    </div>
+    <form id="composer">
+      <input id="text" aria-label="Your own message" placeholder="Or type your own message" maxlength="300" autocomplete="off">
+      <button>Send</button>
+    </form>
+  </section>
+  <section id="agent-column" aria-labelledby="agent-title">
+    <h2 id="agent-title">What the agent does</h2>
+    <p class="sub">The model reads and writes. Code decides.</p>
+    <div id="agent" class="scroll" role="log" aria-label="Steps the agent takes" tabindex="0" data-hint="Each step will show up here: what the model reads and writes, and what code allows, blocks or books."></div>
+    <button id="guard" type="button" hidden></button>
+  </section>
+  <section id="others-column" aria-labelledby="others-title">
+    <h2 id="others-title">Replacement and supervisor</h2>
+    <p id="shift" class="sub">Nobody contacted yet</p>
+    <div id="others" class="scroll" role="log" aria-label="What the replacement and the supervisor see" tabindex="0" data-hint="If the shift opens up, the agent texts other guards here. If a person should decide, the supervisor hears about it here."></div>
+  </section>
+</main>
+<footer>
+  <b>What is real:</b> the agent's own Python code, running in your browser. <b>What is simulated:</b> the model, which is keyword rules and not a live LLM, so unusual wording can be misread. The people, outages and unsafe drafts are made up. What you type stays on this page. <a href="https://github.com/davidnsingh/shift-coverage-agent/blob/main/docs/evaluation.md">How a live model scored</a>. Runs on <a href="https://pyodide.org">Pyodide</a> (<a href="https://github.com/pyodide/pyodide/blob/main/LICENSE">MPL-2.0</a>).
+</footer>
+</body>
+</html>

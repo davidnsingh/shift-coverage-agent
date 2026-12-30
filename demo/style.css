@@ -1,0 +1,50 @@
+:root { color-scheme: light; --ink: #1c2430; --soft: #4d5969; --blue: #1f5fbf; --dark: #18202c }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+body { font: 15px/1.42 Inter, 'Helvetica Neue', Arial, sans-serif; color: var(--ink); background: #eef1f5; padding: 14px 18px 10px; height: 100vh; height: 100dvh; min-height: 460px; display: flex; flex-direction: column; gap: 10px }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px } h1 { font-size: 21px; line-height: 1.2 } h2 { font-size: 16px } a { color: #1a55ab }
+footer { color: var(--soft); font-size: 12.5px }
+
+/* Three columns that fill the window. Long content scrolls inside its column, never the page. */
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px }
+section { position: relative; background: #fff; border: 1px solid #d5dbe3; border-radius: 14px; padding: 12px 14px; min-height: 0; display: flex; flex-direction: column; gap: 8px }
+#agent-column { background: var(--dark); border-color: var(--dark); color: #e8edf4 }
+.sub { color: var(--soft); font-size: 13.5px; margin-top: -6px } #agent-column .sub { color: #b9c6d8 } .sub:empty { display: none }
+.scroll { overflow-y: auto; overflow-wrap: anywhere; min-height: 0; flex: 1 }
+.scroll:empty::before { content: attr(data-hint); color: var(--soft) } #agent:empty::before { color: #b9c6d8 }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px }
+
+button, input { font: inherit; border-radius: 9px; padding: 7px 12px; border: 1px solid #aeb9c7; background: #fff; color: inherit }
+button { cursor: pointer } button:hover { background: #e4ecf7 } button:disabled { opacity: .65; cursor: default }
+.main, #composer button { background: var(--blue); border-color: var(--blue); color: #fff } .main:hover, #composer button:hover { background: #194f9f }
+:focus-visible { outline: 3px solid #f0a020; outline-offset: 1px }
+#menu-button { border-color: var(--blue); color: #194f9f; font-weight: 600; padding: 5px 12px }
+
+/* The menu lies over the left column only while it is open. */
+#menu { position: absolute; inset: 0; z-index: 1; background: #fff; border-radius: 13px; padding: 12px 14px; overflow-y: auto; box-shadow: 0 8px 30px #1c243040 }
+#menu small { font-weight: 400; font-size: 13px; color: var(--soft) }
+nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 8px } nav h3 { font-size: 13px; color: var(--soft); margin-bottom: 2px }
+nav button { display: flex; width: 100%; justify-content: space-between; gap: 6px; text-align: left; line-height: 1.25; border: 0; background: #f1f4f8; padding: 5px 9px; margin-bottom: 3px; font-size: 14px }
+nav button.done::after { content: "✓"; color: #1c7a4d; font-weight: 700 }
+nav button[aria-current] { background: var(--blue); color: #fff } nav button[aria-current]:hover { background: #194f9f } nav button[aria-current]::after { color: #fff }
+
+.bubble { width: fit-content; max-width: 90%; border-radius: 13px; padding: 7px 11px; margin-bottom: 7px } .bubble small { display: block; font-weight: 700 }
+.visitor { background: var(--blue); color: #fff; margin-left: auto } .agent { background: #e6e9ee }
+#welcome, #lesson, #replies { border-radius: 11px; padding: 9px 11px; background: #e9f0fa } #welcome { margin: auto 0 } #phone:empty { flex: none } #lesson { background: #e5f4ec }
+#welcome button, #lesson button { margin: 8px 2px 0 0; padding: 6px 11px; font-size: 14px }
+#options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px } #options button { text-align: left }
+#composer { display: flex; gap: 8px } #composer input { flex: 1; min-width: 0 }
+
+.step { border-left: 4px solid #6f86a6; background: #232e3e; border-radius: 7px; padding: 6px 11px; margin-bottom: 7px }
+.step b { display: block } .step span { color: #cfd8e4 }
+.step i { font-style: normal; font-weight: 700; font-size: 12px; float: right; border-radius: 5px; padding: 1px 7px; background: #3b4b61; color: #fff } .step i.model { background: #6a4fb3 }
+.bad { border-color: #ff6b5e; background: #45262b } .good { border-color: #41c98a; background: #1d3c34 } .draft { border-color: #a58be8 } .struck { text-decoration: line-through }
+#others .step { background: #eef1f5 } #others .step span { color: var(--ink) } #others .answer { margin-left: 24px; background: #e5f4ec; border-color: #41a877 }
+#others .note { background: #fdf3dc; border-color: #e0a520 } #others .urgent { background: #fde5e2; border-color: #d43b2c }
+.turn { font-size: 13px; color: #b9c6d8; margin: 10px 0 5px } .turn:first-child { margin-top: 0 }
+#guard { background: #ffd166; border-color: #ffd166; color: var(--ink); font-weight: 600 } #guard:hover { background: #ffc233 }
+
+@media (max-width: 900px) {
+  body { height: auto; padding: 14px } main { display: flex; flex-direction: column } .scroll { flex: none; overflow: visible }
+  #menu { bottom: auto } nav button { padding: 10px 9px } #phone-column { scroll-margin-top: 8px } input { font-size: 16px }
+}
