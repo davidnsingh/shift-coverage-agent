@@ -121,6 +121,18 @@ message and overfits to the test. A threshold covers the whole class of unsure
 readings. Model-reported confidence is not calibrated, so I'd revisit the number
 once there is enough live data to plot confidence against accuracy.
 
+## 14. The browser demo runs the real agent
+
+The demo page runs this Python code in the visitor's browser through Pyodide. There is no
+server, key or cost per visit, and nothing a visitor types leaves the page. The agent expects
+a reply as soon as it sends a text, and a page can't block while someone types, so each
+message replays the conversation from the start. That is safe because the simulated model is
+deterministic.
+
+**Alternative:** a small server with a live model. It would read unusual wording far better,
+but it needs a key, spending limits and abuse protection for anonymous visitors. I'd switch
+if the point were to show the model instead of the controls around it.
+
 ## Next steps, in order
 
 1. Run the live evaluation on models from other vendors, then choose one on accuracy, latency and cost.
