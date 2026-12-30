@@ -3,8 +3,8 @@
     pip install pillow
     CHROME=/path/to/chrome python3 scripts/render_demo.py
 
-Every message, block and ranking is read from the trace of scenario S09, and the scorecard is the
-command's own output. The guards are scripted and the model is the simulated one; the pictures say so.
+Every message, block and ranking is read from a scenario's trace (S09, or S01 for the link preview), and the scorecard is the
+command's own output. The guards are scripted and the model is the simulated one; the recording says so.
 Each file carries a fingerprint of its page, which tests/test_demo.py compares with the current code.
 """
 import contextlib
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from calloff_agent.evals import print_scorecard, run_suite, summarize  # noqa: E402
-from calloff_agent.scenarios import BY_ID, run_scenario  # noqa: E402
+from calloff_agent.scenarios import BY_ID, SCENARIOS, run_scenario  # noqa: E402
 
 OUT = ROOT / "docs/images"
 SCALE = 2
@@ -50,9 +50,12 @@ h2 { font-size: 13px } h2 small { display: block; font-weight: 400; font-size: 1
 footer { margin-top: 10px; text-align: center }
 pre { font: 12.5px/1.5 'DejaVu Sans Mono', Menlo, monospace; color: #dbe3ee; white-space: pre-wrap }
 .terminal { background: #18202c; padding: 18px 22px } .terminal .red { color: #ff8a80 } .terminal .green { color: #7fe3b4 }
-.social { background: #18202c; color: #fff; justify-content: center; padding: 20px 40px }
-.social h1 { font-size: 36px } .social p { font-size: 17px; color: #c5d0df; margin: 6px 0 20px }
-.social .card { font-size: 15px; margin-bottom: 10px } .social .card b { font-size: 13px } .social footer { color: #a3b0c2; text-align: left; margin-top: 4px }
+.social { background: #111827; color: #fff; justify-content: center; padding: 0 40px }
+.social h1 { font-size: 40px; letter-spacing: -1px; line-height: 1.1 } .social p { font-size: 18px; color: #cbd5e1; margin: 8px 0 26px }
+.steps { display: flex; align-items: stretch } .steps i { align-self: center; width: 28px; text-align: center; font: 20px Inter, Arial; color: #64748b }
+.step { flex: 1; background: #1f2937; border-radius: 10px; padding: 12px 14px; font-size: 16px; white-space: pre-line; line-height: 1.3 }
+.step b { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px } .step.done { background: #14532d } .step.done b { color: #86efac }
+.social footer { font-size: 13px; color: #94a3b8; text-align: left; margin-top: 22px }
 """
 
 
@@ -122,11 +125,16 @@ def gate():
 
 
 def social():
-    blocked = next(e for e in run_scenario(BY_ID["S09"]).agent.trace if e["type"] == "guardrail_block")["blocked_text"]
-    return page(SOCIAL_SIZE, "social", "<h1>Shift Coverage Agent</h1><p>The model proposes, code disposes.</p>"
-                + card("Blocked by code: pay promise", f"<q>{escape(blocked, quote=False)}</q>", "bad")
-                + card("Shift covered", "A qualified guard is on the schedule", "good")
-                + "<footer>From a simulated scenario. Synthetic people and messages.</footer>")
+    """The link preview: what the project does, readable at thumbnail size. Uses the plain call-off, S01."""
+    run = run_scenario(BY_ID["S01"])
+    ranking = next(e for e in run.agent.trace if e["type"] == "ranking")
+    step = lambda title, text, kind="": f"<div class='step {kind}'><b>{title}</b>{escape(text, quote=False)}</div>"
+    steps = (step("A guard texts", f"\u201c{run.scenario.opening}\u201d"),
+             step("Code checks rules", f"{len(ranking['order'])} guards qualify\n{len(ranking['rejected']) - 1} ruled out"),
+             step("Shift covered", f"{run.store.guard(run.result.filled_by).name} says yes and is on the schedule", "done"))
+    return page(SOCIAL_SIZE, "social", "<h1>Shift Coverage Agent</h1><p>An AI agent that fills the shift when a security guard can't work.</p>"
+                f"<div class=steps>{'<i>&rarr;</i>'.join(steps)}</div>"
+                f"<footer>LLM agent in Python, tested on {len(SCENARIOS)} simulated scenarios with a release gate</footer>")
 
 
 def fingerprints():
