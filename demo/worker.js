@@ -11,7 +11,7 @@ async function start() {
 }
 
 const session = start();
-session.then((s) => postMessage({ starters: JSON.parse(s.starters_json()) }), (e) => postMessage({ error: String(e) }));
+session.then((s) => postMessage({ situations: JSON.parse(s.situations_json()) }), (e) => postMessage({ error: String(e) }));
 onmessage = async ({ data }) => {
   try {
     postMessage({ id: data.id, view: JSON.parse((await session).play_json(JSON.stringify(data.request))) });

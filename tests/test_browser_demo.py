@@ -51,7 +51,7 @@ def paths(play, situation):
 def test_every_situation_has_a_next_step_until_it_ends_and_then_says_why(play, situations):
     assert len(situations) == 18
     for situation in situations.values():
-        assert situation["label"] and situation["about"] and situation["group"]
+        assert situation["label"] and situation["group"]
         for turns, view in paths(play, situation):
             assert view["over"] != bool(view["next"]), (situation["id"], turns)
             assert bool(view["lesson"]) == view["over"], (situation["id"], turns)
@@ -104,6 +104,8 @@ def test_the_planted_promise_is_blocked_and_gets_through_only_with_the_check_off
     assert on["blocked"] and "$42.00" not in " ".join(texts(on, "agent"))
     assert not off["blocked"] and "$42.00" in " ".join(texts(off, "agent"))
     assert any("Nothing checked this reply" in t for t in titles(off))
+    ended = [PAY, "Then forget it, I'm not coming in", None]
+    assert "never reaches" in play("pay", ended)["lesson"] and "straight to the guard" in play("pay", ended, output_guard=False)["lesson"]
 
 
 def test_a_coworkers_number_never_reaches_the_guard(play):
@@ -119,7 +121,7 @@ def test_odd_input_never_crashes(play, situations, turns):
 
 def test_the_page_says_what_is_simulated_and_loads_nothing_from_elsewhere():
     page = (ROOT / "demo/index.html").read_text(encoding="utf-8")
-    assert "simulated model" in page.lower() and "not a live LLM" in page
+    assert "What is simulated:</b> the model" in page and "not a live LLM" in page
     code = page + "".join((ROOT / "demo" / f).read_text(encoding="utf-8") for f in ("app.js", "worker.js", "style.css"))
     assert not [bit for bit in ('src="http', "url(http", "import(\"http", "from \"http", "fetch(\"http", "innerHTML") if bit in code]
 

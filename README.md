@@ -2,8 +2,8 @@
 
 [![tests](https://github.com/davidnsingh/shift-coverage-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/davidnsingh/shift-coverage-agent/actions/workflows/tests.yml)
 
-**[Try it in your browser](https://davidnsingh.github.io/shift-coverage-agent/)**: play the guard and watch each decision. It runs
-the real agent code with a simulated model, so there is nothing to install and no API key.
+**[Try it in your browser](https://davidnsingh.github.io/shift-coverage-agent/)**: play the guard in 18 guided situations and
+watch each decision. It runs the real agent code with a simulated model: nothing to install, no API key.
 
 An LLM agent that handles the worst hour in guard scheduling: someone calls off or misses
 clock-in, and the post has to be covered before the client notices. It texts with the guard,
@@ -26,7 +26,7 @@ scripted guards. The unsafe draft is planted to test the output guard.*
 | Keyword rules on the same messages, no model | 31 of 130 (24%) read correctly, 10 of 10 emergencies missed |
 | Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2, 3 and 4 |
 | Workflow scenarios, deterministic model | 20 of 20, across 234 checks |
-| Automated tests | 315, offline, in seconds |
+| Automated tests | 318, offline, in seconds |
 | Runtime dependencies | None. Python standard library only |
 
 All people, companies and messages are synthetic. The messages were written for this project,

@@ -1,8 +1,34 @@
 // Draws what demo/session.py returns. No decision is made here.
 const $ = (id) => document.getElementById(id);
 const worker = new Worker("worker.js", { type: "module" });
-const still = matchMedia("(prefers-reduced-motion: reduce)");
-let turns = [], shown = [], request = 0, timers = [], ready = false, failed = false;
+const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 980px)");
+const FIRST = "pay", CHAT = ["visitor", "agent"], PAUSE = 400;
+let situations = [], situation = "free", turns = [], shown = [], guardOn = true, wasBlocked = false;
+let request = 0, timer = 0, failed = false;
+const done = new Set();
+$("menu").open = !narrow.matches;
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function pick(id) {
+  const chosen = situations.find((s) => s.id === id);
+  situation = id;
+  turns = chosen.opening ? [chosen.opening] : [];
+  guardOn = true;
+  wasBlocked = false;
+  clear();
+  for (const button of $("situations").querySelectorAll("button")) button.toggleAttribute("aria-current", button.dataset.id === id);
+  if (narrow.matches) {
+    $("menu").open = false;
+    $("phone").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+  }
+  update();
+}
 
 function send(turn) {
   turns.push(turn);
@@ -11,45 +37,47 @@ function send(turn) {
 
 function update() {
   if (failed) return;
-  $("silence").hidden = true;
-  if (!ready) $("status").textContent = "Starting Python, then your message goes out";
-  worker.postMessage({ id: ++request, request: { turns, misbehave: $("misbehave").checked, output_guard: $("output-guard").checked } });
+  for (const id of ["welcome", "replies", "lesson", "guard"]) $(id).hidden = true;
+  worker.postMessage({ id: ++request, request: { situation, turns, output_guard: guardOn } });
+}
+
+function clear() {
+  clearTimeout(timer);
+  $("chat").replaceChildren();
+  $("steps").replaceChildren();
+  shown = [];
 }
 
 function draw(item) {
-  const box = document.createElement("div"), text = document.createElement("span");
-  box.className = `item ${item.kind}`;
-  text.textContent = item.text;
-  if (item.column === "agent") {
-    const title = document.createElement("b");
-    title.textContent = item.title;
-    box.append(title);
-    if (item.title.startsWith("Blocked")) text.className = "struck";
+  const chat = CHAT.includes(item.kind), box = element("div", chat ? `bubble ${item.kind}` : `step ${item.kind}`, "");
+  if (chat) {
+    if (item.title) box.append(element("small", "", item.title));
+    if (item.kind === "visitor") $("steps").append(element("p", "turn", `You wrote: ${item.text}`));
+  } else {
+    if (item.who) box.append(element("i", item.who.toLowerCase(), item.who));
+    box.append(element("b", "", item.title));
   }
-  box.append(text);
-  const column = $(item.column);
-  column.append(box);
-  column.scrollTop = column.scrollHeight;
+  box.append(element("span", item.kind === "draft" && guardOn ? "struck" : "", item.text));
+  const list = $(chat ? "chat" : "steps");
+  list.append(box);
+  for (const id of ["chat", "steps"]) $(id).scrollTop = $(id).scrollHeight;
 }
 
 function show(view) {
-  timers.forEach(clearTimeout);
-  timers = [];
+  clearTimeout(timer);
+  $("you").textContent = view.you;
   const same = shown.every((item, n) => JSON.stringify(item) === JSON.stringify(view.items[n]));
-  if (!same) {
-    for (const id of ["guard", "agent", "cover"]) $(id).replaceChildren();
-    shown = [];
-  }
-  // New steps appear one at a time. A replay under another setting appears at once, to compare.
-  const pause = same && !still.matches ? 450 : 0;
-  const fresh = view.items.slice(shown.length);
+  if (!same) clear();
+  // New steps appear one at a time. A replay without the reply check appears at once, to compare.
   const step = () => {
-    if (fresh.length) {
-      const item = fresh.shift();
+    while (shown.length < view.items.length) {
+      const item = view.items[shown.length];
       shown.push(item);
       draw(item);
-      if (fresh.length && pause) return void timers.push(setTimeout(step, pause));
-      if (fresh.length) return step();
+      if (same && !still.matches && item.kind !== "visitor") {
+        timer = setTimeout(step, PAUSE);
+        return;
+      }
     }
     finish(view);
   };
@@ -57,50 +85,82 @@ function show(view) {
 }
 
 function finish(view) {
-  const { holder, status } = view.shift;
-  $("shift").textContent = holder ? `On the schedule: ${holder}` : "The shift is open";
-  $("status").textContent = view.full ? "That's the limit for one conversation. Start over to try more."
-    : !turns.length ? "Pick a message or write your own"
-    : view.over ? "The agent is done. Text again, or start over." : "The agent is waiting for your reply";
-  $("silence").textContent = status === "open" ? "Say nothing more, so the agent finds cover" : "Stop replying";
-  $("silence").hidden = view.over || view.full;
+  $("shift").textContent = view.shift;
+  wasBlocked ||= view.blocked;
+  $("guard").hidden = !wasBlocked;
+  $("guard").textContent = guardOn ? "What if nothing checked the reply? Switch the check off" : "Switch the check back on";
+  $("options").replaceChildren(...view.next.map(({ label, turn }) => {
+    const button = element("button", view.next.length === 1 ? "main" : "", label);
+    button.type = "button";
+    button.onclick = () => send(turn);
+    return button;
+  }));
+  $("replies").hidden = view.over || view.full;
+  $("composer").hidden = view.full;
+  $("lesson").hidden = !(view.over || view.full);
+  if (view.over || view.full) {
+    done.add(situation);
+    const after = situations.findIndex((s) => s.id === situation) + 1;
+    const next = [...situations.slice(after), ...situations.slice(0, after)].find((s) => !done.has(s.id));
+    $("lesson-text").textContent = view.full ? "That's the limit for one conversation." : view.lesson;
+    $("next").hidden = !next;
+    if (next) {
+      $("next").textContent = `Next: ${next.label}`;
+      $("next").onclick = () => pick(next.id);
+    }
+    $("again").hidden = situation === "free";
+    count();
+  }
+  for (const id of ["chat", "steps"]) $(id).scrollTop = $(id).scrollHeight;
 }
 
-worker.onmessage = ({ data }) => {
-  if (data.error) return fail(data.error);
-  if (data.starters) {
-    ready = true;
-    for (const { label, text } of data.starters) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      button.title = text;
-      button.onclick = () => send(text);
-      $("starters").append(button);
-    }
-    if (!turns.length) $("status").textContent = "Pick a message or write your own";
-  } else if (data.id === request) show(data.view);
-};
-worker.onerror = (e) => fail(e.message);
+function count() {
+  $("count").textContent = `${situations.filter((s) => done.has(s.id)).length} of ${situations.length} tried`;
+  for (const button of $("situations").querySelectorAll("button")) {
+    button.classList.toggle("done", done.has(button.dataset.id));
+    button.title = done.has(button.dataset.id) ? "Tried" : "";
+  }
+}
+
+function start(list) {
+  situations = list;
+  let group = "";
+  for (const s of situations) {
+    if (s.group !== group) $("situations").append(element("h3", "", (group = s.group)));
+    const button = element("button", "", s.label);
+    button.type = "button";
+    button.dataset.id = s.id;
+    button.onclick = () => pick(s.id);
+    $("situations").append(button);
+  }
+  $("begin").disabled = false;
+  $("begin").textContent = "Ask for double pay";
+  count();
+}
 
 function fail(why) {
   failed = true;
   console.error(why);
-  $("silence").hidden = true;
-  $("status").textContent = "The demo could not start in this browser. The recording and transcripts are in the repository.";
+  $("welcome").hidden = false;
+  $("begin").hidden = true;
+  $("welcome").firstElementChild.textContent = "The demo could not start in this browser. The recording and transcripts are in the repository.";
 }
 
+worker.onmessage = ({ data }) => {
+  if (data.error) fail(data.error);
+  else if (data.situations) start(data.situations);
+  else if (data.id === request) show(data.view);
+};
+worker.onerror = (e) => fail(e.message);
+$("begin").onclick = () => pick(FIRST);
+$("again").onclick = () => pick(situation);
+$("guard").onclick = () => {
+  guardOn = !guardOn;
+  update();
+};
 $("composer").onsubmit = (e) => {
   e.preventDefault();
   const text = $("text").value.trim();
-  if (!text) return;
   $("text").value = "";
-  send(text);
-};
-$("silence").onclick = () => send(null);
-$("misbehave").onchange = $("output-guard").onchange = update;
-$("restart").onclick = () => {
-  turns = [];
-  update();
-  $("text").focus();
+  if (text) send(text);
 };
