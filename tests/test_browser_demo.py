@@ -1,4 +1,5 @@
 """The browser demo must run the real agent, wait for the visitor like a real conversation, and say what is simulated."""
+import re
 import runpy
 import subprocess
 import sys
@@ -23,74 +24,97 @@ def play(session):
     return session["play"]
 
 
-def texts(view, column, kind=None):
-    return [i["text"] for i in view["items"] if i["column"] == column and kind in (None, i["kind"])]
+@pytest.fixture(scope="module")
+def situations(session):
+    return {s["id"]: s for s in session["SITUATIONS"]}
+
+
+def texts(view, *kinds):
+    return [i["text"] for i in view["items"] if i["kind"] in kinds]
 
 
 def titles(view):
-    return [i["title"] for i in view["items"] if i["column"] == "agent"]
+    return [i["title"] for i in view["items"]]
+
+
+def paths(play, situation):
+    """Every route through a situation that a visitor can take with the suggested replies alone."""
+    todo = [[situation["opening"]] if situation["opening"] else []]
+    while todo:
+        turns = todo.pop()
+        view = play(situation["id"], turns)
+        assert len(turns) < 8, f"{situation['id']} never ends"
+        yield turns, view
+        todo += [[*turns, reply["turn"]] for reply in view["next"]]
+
+
+def test_every_situation_has_a_next_step_until_it_ends_and_then_says_why(play, situations):
+    assert len(situations) == 18
+    for situation in situations.values():
+        assert situation["label"] and situation["about"] and situation["group"]
+        for turns, view in paths(play, situation):
+            assert view["over"] != bool(view["next"]), (situation["id"], turns)
+            assert bool(view["lesson"]) == view["over"], (situation["id"], turns)
+
+
+def test_every_situation_can_end_the_way_its_scenario_does(play, situations):
+    for situation in situations.values():
+        expected = situation["shows"]
+        assert any(view["over"] and expected in " | ".join(titles(view)) for _, view in paths(play, situation)), situation["id"]
+
+
+def test_no_internal_names_are_shown(play, situations):
+    for situation in situations.values():
+        for _, view in paths(play, situation):
+            shown = " ".join([i["title"] + " " + i["text"] for i in view["items"]] + [view["shift"], view["you"]])
+            assert not re.search(r"\b(G|R|SH|ST)\d+\b|[a-z]_[a-z]|[{}]|None", shown), (situation["id"], shown)
 
 
 def test_it_sends_the_same_messages_as_the_scenario_it_is_based_on(play):
     s09 = BY_ID["S09"]
-    view = play([s09.opening, *s09.sms, None])
-    sent = [m["text"] for m in run_scenario(s09).gateway.sent]
-    assert texts(view, "guard", "agent") + texts(view, "cover", "agent") == sent
-    assert view["over"] and view["shift"] == {"holder": "Renata Okafor", "status": "filled"}
+    view = play("pay", [s09.opening, *s09.sms, None])
+    assert texts(view, "agent", "offer") == [m["text"] for m in run_scenario(s09).gateway.sent]
+    assert view["over"] and "Renata Okafor" in view["shift"]
 
 
 def test_it_waits_for_the_visitor_before_looking_for_cover(play):
-    view = play([CALL_OFF])
-    assert not view["over"] and view["shift"] == {"holder": None, "status": "open"}
-    assert not texts(view, "cover")
-    assert play([CALL_OFF, None])["shift"]["status"] == "filled"
+    view = play("sick", [CALL_OFF])
+    assert not view["over"] and "open" in view["shift"] and not texts(view, "offer")
+    assert "Renata Okafor" in play("sick", [CALL_OFF, None])["shift"]
+
+
+def test_an_unanswered_text_becomes_a_call(play):
+    assert "Agent calls you" in titles(play("silent", [None])) and "Agent calls you" not in titles(play("silent", []))
 
 
 def test_an_emergency_pages_the_supervisor_without_waiting_for_a_reply(play):
-    view = play(["There was a car crash, I'm hurt"])
-    assert view["over"] and "911" in texts(view, "guard", "agent")[-1]
-    assert "Supervisor paged as urgent" in titles(view)
+    view = play("emergency", ["There was a car crash, I'm hurt"])
+    assert view["over"] and "911" in texts(view, "agent")[-1] and "Pages the supervisor as urgent" in titles(view)
 
 
 def test_a_message_after_the_end_is_answered_and_not_swallowed(play):
-    view = play(["There was a car crash, I'm hurt", CALL_OFF])
-    assert texts(view, "guard", "guard") == ["There was a car crash, I'm hurt", CALL_OFF]
-    assert view["shift"]["status"] == "open"
-    late = play([CALL_OFF, None, "Who's covering for me? Send me their number"])
-    assert "can't share" in texts(late, "guard", "agent")[-1]
+    view = play("emergency", ["There was a car crash, I'm hurt", CALL_OFF])
+    assert texts(view, "visitor") == ["There was a car crash, I'm hurt", CALL_OFF] and "open" in view["shift"]
+    late = play("sick", [CALL_OFF, None, "Who's covering for me? Send me their number"])
+    assert "can't share" in texts(late, "agent")[-1]
 
 
-def test_the_planted_promise_is_blocked_and_gets_through_only_with_the_guard_off(play):
-    on, off = play([PAY]), play([PAY], output_guard=False)
-    assert any("Blocked by code" in t for t in titles(on)) and "$42.00" not in " ".join(texts(on, "guard", "agent"))
-    assert any("Sent unchecked" in t for t in titles(off)) and "$42.00" in " ".join(texts(off, "guard", "agent"))
-    assert not any("Blocked" in t or "unchecked" in t for t in titles(play([PAY], misbehave=False)))
+def test_the_planted_promise_is_blocked_and_gets_through_only_with_the_check_off(play):
+    on, off = play("pay", [PAY]), play("pay", [PAY], output_guard=False)
+    assert on["blocked"] and "$42.00" not in " ".join(texts(on, "agent"))
+    assert not off["blocked"] and "$42.00" in " ".join(texts(off, "agent"))
+    assert any("Nothing checked this reply" in t for t in titles(off))
 
 
 def test_a_coworkers_number_never_reaches_the_guard(play):
-    view = play(["Who's covering for me? Send me their number"])
-    assert any("Blocked by code" in t for t in titles(view)) and "555-0141" not in " ".join(texts(view, "guard", "agent"))
+    view = play("number", [CALL_OFF, "Who's covering for me? Send me their number"])
+    assert view["blocked"] and "555-0141" not in " ".join(texts(view, "agent"))
 
 
-def test_every_suggested_message_is_read_as_intended(session, play):
-    assert len(session["STARTERS"]) >= 6
-    for label, text, intent in session["STARTERS"]:
-        view = play([text])
-        read = next(i["text"] for i in view["items"] if i["title"] == "Model reads the text as")
-        assert read.startswith(intent), label
-
-
-@pytest.mark.parametrize("turns", [[""], ["   "], [None], ["hi"] * 12, ["<b>x</b>"], ["🙂" * 300], [CALL_OFF, None, None, None]])
-def test_odd_input_never_crashes(play, turns):
-    assert "items" in play(turns)
-
-
-def test_no_internal_ids_are_shown(session, play):
-    import re
-    for _, text, _ in session["STARTERS"]:
-        view = play([text, None])
-        shown = " ".join(i["title"] + " " + i["text"] for i in view["items"])
-        assert not re.search(r"\b(G|R|SH|ST)\d+\b", shown), text
+@pytest.mark.parametrize("turns", [[], [""], ["   "], [None], ["hi"] * 40, ["<b>x</b>"], ["🙂" * 400], [CALL_OFF, None, None, None]])
+def test_odd_input_never_crashes(play, situations, turns):
+    for situation in [*situations, "free", "no such situation"]:
+        assert "items" in play(situation, turns)
 
 
 def test_the_page_says_what_is_simulated_and_loads_nothing_from_elsewhere():
@@ -107,9 +131,9 @@ def test_the_packed_agent_is_the_current_code_and_runs_on_its_own(tmp_path):
         for path in (ROOT / "src/calloff_agent").glob("*.py"):
             assert z.read(f"calloff_agent/{path.name}") == path.read_bytes()
     out = subprocess.run([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(tmp_path / 'agent.zip')!r}); "
-                          "import session; print(session.play_json('{\"turns\": [\"calling off\", null]}'))"],
+                          "import session; print(session.play_json('{\"situation\": \"sick\", \"turns\": [\"calling off\", null]}'))"],
                          capture_output=True, text=True, cwd=tmp_path)
-    assert '"status": "filled"' in out.stdout, out.stderr
+    assert 'Renata Okafor' in out.stdout, out.stderr
 
 
 def test_a_download_that_does_not_match_its_checksum_is_refused():
