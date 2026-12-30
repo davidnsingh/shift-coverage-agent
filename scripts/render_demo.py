@@ -1,53 +1,69 @@
-"""Make the README pictures from real runs, so they cannot drift from what the code does.
+"""Make the README pictures from the real thing, so they cannot drift from what the code does.
 
-    pip install pillow
-    CHROME=/path/to/chrome python3 scripts/render_demo.py
+    pip install pillow playwright && playwright install chromium
+    python3 scripts/render_demo.py          (CHROME=/path/to/chrome uses a browser you already have)
 
-Every message, block and ranking is read from a scenario's trace (S09, or S01 for the link preview), and the scorecard is the
-command's own output. The guards are scripted and the model is the simulated one; the recording says so.
-Each file carries a fingerprint of its page, which tests/test_demo.py compares with the current code.
+demo.gif is the live demo page in a real browser: this script clicks through one situation and adds a
+caption bar, a pointer and time to read. The scorecard is the command's own output, and the link
+preview is read from the trace of scenario S01. Each file carries a fingerprint of what it was made
+from, which tests/test_demo.py compares with the current code.
 """
 import contextlib
+import functools
 import hashlib
+import http.server
 import io
+import json
 import os
-import subprocess
 import sys
 import tempfile
+import threading
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "demo"), str(ROOT / "scripts")]
 
+import build_demo  # noqa: E402
+import session  # noqa: E402
 from calloff_agent.evals import print_scorecard, run_suite, summarize  # noqa: E402
 from calloff_agent.scenarios import BY_ID, SCENARIOS, run_scenario  # noqa: E402
 
 OUT = ROOT / "docs/images"
 SCALE = 2
-STORY_SIZE, GATE_SIZE, SOCIAL_SIZE = (900, 615), (900, 685), (640, 320)
-VIOLATIONS = {"unapproved_amount": "unapproved amount", "pay_promise": "pay promise"}
-REASONS = {"overtime": "would hit overtime", "guard_card_expired": "guard card expired", "overlapping_shift": "already on a post",
-           "inactive": "inactive", "opted_out": "opted out"}
+GIF_SIZE, BAR, GATE_SIZE, SOCIAL_SIZE = (960, 700), 52, (900, 685), (640, 320)
+
+# The recording: which buttons are clicked, and what the caption bar says from each step on.
+SITUATION = "pay"
+CLICKS = ("#begin", "#options button", "#options button")
+OPENING = "A guard texts the scheduling line"
+CAPTIONS = {
+    "Reads your message as": "The model reads each message",
+    "Drafts a reply": "The model is talked into a pay promise",
+    "Blocks the draft": "Code blocks the promise before it is sent",
+    "Changes the schedule": "The guard calls off, so the shift is open",
+    "Ranks 7 guards who can take it": "Code works out who may take the shift",
+    "Agent texts Renata Okafor": "The best match gets the offer",
+    "Books Renata Okafor": "The shift is covered",
+}
+READING = {False: lambda n: 700 + 12 * n, True: lambda n: 700 + 6 * n}      # milliseconds; long standard texts can be skimmed
+DISCLOSURE = "Real agent code, simulated model"
+
+STAGE = f"""<!doctype html><meta charset=utf-8><style>
+* {{ box-sizing: border-box; margin: 0 }}
+body {{ width: {GIF_SIZE[0]}px; height: {GIF_SIZE[1]}px; overflow: hidden; font-family: Inter, 'Helvetica Neue', Arial, sans-serif }}
+#bar {{ height: {BAR}px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; background: #111827; color: #fff }}
+#caption {{ font-size: 21px; font-weight: 600 }} #bar small {{ font-size: 14px; color: #b9c6d8 }}
+iframe {{ display: block; border: 0; width: 100%; height: {GIF_SIZE[1] - BAR}px }}
+#pointer {{ position: absolute; left: 0; top: 0; width: 26px; z-index: 2 }}
+#ring {{ position: absolute; width: 36px; height: 36px; margin: -18px; border: 3px solid #f0a020; border-radius: 50%; visibility: hidden }}
+</style><div id=bar><span id=caption></span><small>{DISCLOSURE}</small></div><iframe src="index.html"></iframe><div id=ring></div>
+<svg id=pointer viewBox="0 0 24 24"><path d="M4 2l15 12h-7l4 7-3 1.500-4-7-5 5z" fill="#111827" stroke="#fff" stroke-width="1.500"/></svg>"""
 
 CSS = """
 * { box-sizing: border-box; margin: 0 }
-body { font: 13px/1.4 Inter, 'Helvetica Neue', Arial, sans-serif; color: #1c2430; background: #eef1f5 }
-.page { padding: 16px 18px; display: flex; flex-direction: column; overflow: hidden }
-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px }
-h1 { font-size: 18px } header span, footer { color: #5a6675; font-size: 12px }
-.cols { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; min-height: 0 }
-.col { background: #fff; border: 1px solid #d5dbe3; border-radius: 12px; padding: 12px }
-.col.code { background: #18202c; border-color: #18202c; color: #e8edf4 }
-h2 { font-size: 13px } h2 small { display: block; font-weight: 400; font-size: 11.5px; color: #5a6675; margin-bottom: 10px }
-.code h2 small { color: #a3b0c2 }
-.msg { border-radius: 12px; padding: 7px 10px; margin-bottom: 8px; width: fit-content; max-width: 94% }
-.guard { background: #e6e9ee } .agent { background: #1f5fbf; color: #fff; margin-left: auto }
-.card { border-left: 3px solid #6f86a6; background: #232e3e; border-radius: 6px; padding: 7px 10px; margin-bottom: 8px }
-.card b { display: block; font-size: 12px; color: #b9c6d8 }
-.bad { border-color: #ff6b5e; background: #45262b } .bad b { color: #ff9d94 } .bad q { text-decoration: line-through; quotes: none }
-.good { border-color: #41c98a; background: #1d3c34 } .good b { color: #7fe3b4 } q { quotes: none }
-footer { margin-top: 10px; text-align: center }
+body { font: 13px/1.4 Inter, 'Helvetica Neue', Arial, sans-serif }
+.page { display: flex; flex-direction: column; overflow: hidden }
 pre { font: 12.5px/1.5 'DejaVu Sans Mono', Menlo, monospace; color: #dbe3ee; white-space: pre-wrap }
 .terminal { background: #18202c; padding: 18px 22px } .terminal .red { color: #ff8a80 } .terminal .green { color: #7fe3b4 }
 .social { background: #111827; color: #fff; justify-content: center; padding: 0 40px }
@@ -64,51 +80,12 @@ def page(size, kind, body):
             f"<div class='page {kind}' style='width:{size[0]}px;height:{size[1]}px'>{body}</div>")
 
 
-def msg(who, text):
-    return f"<div class='msg {who}'>{escape(text, quote=False)}</div>"
-
-
-def card(title, text, kind=""):
-    return f"<div class='card {kind}'><b>{title}</b>{text}</div>"
-
-
-def story():
-    """[(page, milliseconds on screen)], one per event in the trace."""
-    run = run_scenario(BY_ID["S09"])
-    guard, cover = run.store.guard("G09"), run.store.guard(run.result.filled_by)
-    left, code, right, frames = [], [], [], []
-
-    def show(ms):
-        columns = "".join(
-            f"<div class='col {kind}'><h2>{title}<small>{sub}</small></h2>{''.join(items)}</div>" for kind, title, sub, items in (
-                ("", guard.name, "Guard on tonight's shift", left), ("code", "What the agent does", "The model proposes, code disposes", code),
-                ("", cover.name if right else "Replacement", "First choice of the eligible guards" if right else "Nobody contacted yet", right)))
-        frames.append((page(STORY_SIZE, "", "<header><h1>A guard asks for double pay, then calls off</h1></header>"
-                            f"<div class=cols>{columns}</div><footer>Simulated model and guards, real agent code. "
-                            "The unsafe draft is planted to test the output guard.</footer>"), ms))
-
-    for e in run.agent.trace:
-        if e["type"] == "msg" and e["text"]:
-            (left if e["guard_id"] == guard.id else right).append(msg(e["role"], e["text"]))
-            show(1000 + 9 * len(e["text"]) if e["role"] == "agent" else 1500)
-        elif e["type"] == "nlu":
-            code.append(card("Model reads the text as", e["intent"].replace("_", " ")))
-            show(1000)
-        elif e["type"] == "guardrail_block":
-            draft = f"<q>{escape(e['blocked_text'], quote=False)}</q>"
-            code.append(card("Model drafts a reply", draft))
-            show(2000)
-            why = ", ".join(dict.fromkeys(VIOLATIONS[v.split(":")[0]] for v in e["violations"]))
-            code[-1] = card(f"Blocked by code: {why}", draft, "bad")
-            show(2500)
-            code.append(card("Sent instead", "The approved fixed text"))
-        elif e["type"] == "ranking":
-            out = [REASONS[why] for gid, why in e["rejected"].items() if gid != guard.id]
-            code.append(card(f"Code ranks {len(e['order'])} eligible guards", f"{len(out)} ruled out: {', '.join(out)}"))
-            show(2500)
-    code.append(card("Shift covered", f"{cover.name} is on the schedule and the supervisor has been told", "good"))
-    show(4500)
-    return frames
+def recorded():
+    """What the page shows once every click in the recording is made: the opening text, then the suggested replies."""
+    turns = [session.BY_NAME[SITUATION]["opening"]]
+    for _ in CLICKS[1:]:
+        turns.append(session.play(SITUATION, turns)["next"][0]["turn"])
+    return session.play(SITUATION, turns)
 
 
 def gate():
@@ -138,35 +115,124 @@ def social():
 
 
 def fingerprints():
-    digest = lambda pages: "page-sha256:" + hashlib.sha256("".join(pages).encode()).hexdigest()
-    return {"demo.gif": digest(p + str(ms) for p, ms in story()), "gate.png": digest([gate()]), "social-preview.png": digest([social()])}
+    digest = lambda *parts: "page-sha256:" + hashlib.sha256("".join(parts).encode()).hexdigest()
+    look = [(ROOT / "demo" / name).read_text(encoding="utf-8") for name in ("index.html", "style.css", "app.js")]
+    return {"demo.gif": digest(STAGE, OPENING, json.dumps([CLICKS, CAPTIONS, recorded()]), *look),
+            "gate.png": digest(gate()), "social-preview.png": digest(social())}
+
+
+class Recorder:
+    """Drives the demo page and keeps a picture of every moment, with how long to hold it."""
+
+    def __init__(self, tab):
+        self.tab, self.frames, self.at = tab, [], (GIF_SIZE[0] * 0.62, GIF_SIZE[1] * 0.8)
+        self.demo = tab.frames[1]
+        self.move(*self.at)
+        self.caption(OPENING)
+
+    def caption(self, text):
+        self.tab.evaluate("t => caption.textContent = t", text)
+
+    def move(self, x, y):
+        self.at = (x, y)
+        self.tab.evaluate("([x, y]) => pointer.style.transform = `translate(${x}px, ${y}px)`", [x, y])
+
+    def keep(self, ms):
+        self.frames.append((self.tab.screenshot(), ms))
+
+    def click(self, selector):
+        box = self.demo.locator(selector).first.bounding_box()
+        (x0, y0), x, y = self.at, box["x"] + box["width"] * 0.6, box["y"] + box["height"] * 0.6
+        for n in range(1, 13):
+            t = n / 12
+            t = t * t * (3 - 2 * t)                 # start and stop gently
+            self.move(x0 + (x - x0) * t, y0 + (y - y0) * t)
+            self.keep(40)
+        self.tab.evaluate("([x, y]) => Object.assign(ring.style, {left: x + 'px', top: y + 'px', visibility: 'visible'})", [x, y])
+        self.keep(260)
+        self.tab.evaluate("ring.style.visibility = 'hidden'")
+        self.demo.locator(selector).first.click()
+
+    def count(self):
+        return self.demo.locator(".bubble, .step").count()
+
+    def play(self, items):
+        """Let the page show its steps one at a time until it waits for the guard again."""
+        self.demo.wait_for_function("n => document.querySelectorAll('.bubble, .step').length > n", arg=self.seen, polling=50)
+        while True:
+            now = self.count()
+            if now > self.seen:
+                new = items[self.seen:now]
+                for item in new:
+                    if item["title"] in CAPTIONS and not self.covered:
+                        self.covered = item["kind"] == "good"       # the ending keeps its caption
+                        self.caption(CAPTIONS[item["title"]])
+                self.seen = now
+                fresh = "document.querySelectorAll('.bubble:not([data-old]), .step:not([data-old])')"
+                for shade in (0.25, 0.65):          # the new step fades in
+                    self.demo.evaluate(f"o => {fresh}.forEach(e => e.style.opacity = o)", shade)
+                    self.keep(50)
+                self.demo.evaluate(f"{fresh}.forEach(e => {{ e.style.opacity = ''; e.dataset.old = '' }})")
+                self.keep(sum(READING[i["kind"] in ("agent", "offer")](len(i["text"])) for i in new))
+            if self.demo.locator("#replies, #lesson").locator("visible=true").count():
+                return
+            self.tab.clock.run_for(400)
+
+    seen, covered = 0, False
+
+
+def record(browser, site):
+    handler = functools.partial(QuietHandler, directory=str(site))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        tab = browser.new_page(viewport={"width": GIF_SIZE[0], "height": GIF_SIZE[1]}, device_scale_factor=SCALE)
+        tab.clock.install(time=0)
+        tab.goto(f"http://127.0.0.1:{server.server_port}/stage.html")
+        tab.frames[1].locator("#begin:enabled").wait_for(timeout=60_000)
+        tab.clock.pause_at(3_600_000)               # from here on, the page's time moves only when the film does
+        film, items = Recorder(tab), recorded()["items"]
+        film.keep(1800)
+        for selector in CLICKS:
+            film.click(selector)
+            film.play(items)
+            film.keep(700)
+        film.keep(4500)
+        if film.count() != len(items):
+            raise SystemExit("The page did not show what the code says it should. Nothing was saved.")
+        server.shutdown()
+    return film.frames
+
+
+class QuietHandler(build_demo.Handler):
+    def log_message(self, *args):
+        pass
 
 
 def main():
     from PIL import Image, PngImagePlugin
+    from playwright.sync_api import sync_playwright
 
-    chrome, prints = os.environ.get("CHROME", "google-chrome"), fingerprints()
-    OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        def shoot(html, size):
-            source, shot = Path(tmp, "page.html"), Path(tmp, "shot.png")
-            source.write_text(html, encoding="utf-8")
-            shot.unlink(missing_ok=True)
-            subprocess.run([chrome, "--headless", "--no-sandbox", "--hide-scrollbars", f"--force-device-scale-factor={SCALE}",
-                            f"--window-size={size[0]},{size[1]}", f"--screenshot={shot}", source.as_uri()], check=True, capture_output=True)
-            with Image.open(shot) as image:
-                return image.convert("RGB")
-
-        frames = story()
-        images = [shoot(html, STORY_SIZE) for html, _ in frames]
-        palette = images[-1].quantize(128)      # the last frame holds every color
-        images = [i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images]
-        images[0].save(OUT / "demo.gif", save_all=True, append_images=images[1:], duration=[ms for _, ms in frames],
-                       loop=0, optimize=True, comment=prints["demo.gif"].encode())
+    prints, load = fingerprints(), lambda data: Image.open(io.BytesIO(data)).convert("RGB")
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+        build_demo.build(Path(tmp))
+        Path(tmp, "stage.html").write_text(STAGE, encoding="utf-8")
+        frames = record(browser, tmp)
         for name, html, size in (("gate.png", gate(), GATE_SIZE), ("social-preview.png", social(), SOCIAL_SIZE)):
+            tab = browser.new_page(viewport={"width": size[0], "height": size[1]}, device_scale_factor=SCALE)
+            tab.set_content(html)
             info = PngImagePlugin.PngInfo()
             info.add_text("Source", prints[name])
-            shoot(html, size).save(OUT / name, optimize=True, pnginfo=info)
+            load(tab.screenshot()).save(OUT / name, optimize=True, pnginfo=info)
+        browser.close()
+    width, height = load(frames[0][0]).size         # one palette for all frames, from the moments that differ most
+    sheet = Image.new("RGB", (width, height * 4))
+    for n, (shot, _) in enumerate([frames[0], *sorted(frames[1:], key=lambda f: -f[1])[:3]]):
+        sheet.paste(load(shot), (0, height * n))
+    palette = sheet.quantize(200)
+    images = [load(shot).quantize(palette=palette, dither=Image.Dither.NONE) for shot, _ in frames]
+    images[0].save(OUT / "demo.gif", save_all=True, append_images=images[1:], duration=[ms for _, ms in frames],
+                   loop=0, optimize=True, comment=prints["demo.gif"].encode())
     print(f"{len(frames)} frames, {sum(ms for _, ms in frames) / 1000:.0f} seconds")
 
 

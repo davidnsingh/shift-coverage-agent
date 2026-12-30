@@ -14,10 +14,10 @@ The hard part is not the conversation. It is letting a language model near a liv
 without letting it promise pay, leak a coworker's address or put an unlicensed guard on a
 post. So the design has one rule: **the model proposes, code disposes.**
 
-![A guard asks for double pay. The model drafts a promise of $42.00 an hour, code blocks it and sends approved text instead. The guard calls off, code ranks seven eligible guards, and the first one accepts the shift.](docs/images/demo.gif)
+[![The live demo. A guard asks for double pay. The model drafts a promise of $42.00 an hour, and code blocks it and sends approved text instead. The guard calls off, code ranks seven guards who can take the shift, and the first one accepts.](docs/images/demo.gif)](https://davidnsingh.github.io/shift-coverage-agent/)
 
-*Recorded from [scenario S09](reports/transcripts/S09.md): real agent code, with a simulated model and
-scripted guards. The unsafe draft is planted to test the output guard.*
+*The live demo, paced for reading: real agent code, with a simulated model and scripted coworkers.
+The unsafe draft is planted to test the output guard.*
 
 | Evidence | Result |
 |---|---|
@@ -26,7 +26,7 @@ scripted guards. The unsafe draft is planted to test the output guard.*
 | Keyword rules on the same messages, no model | 31 of 130 (24%) read correctly, 10 of 10 emergencies missed |
 | Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2, 3 and 4 |
 | Workflow scenarios, deterministic model | 20 of 20, across 234 checks |
-| Automated tests | 320, offline, in seconds |
+| Automated tests | 321, offline, in seconds |
 | Runtime dependencies | None. Python standard library only |
 
 All people, companies and messages are synthetic. The messages were written for this project,
@@ -40,17 +40,28 @@ rules would probably do better on real texts. [What the comparison does and does
 
 ```mermaid
 flowchart TB
-    A[Guard's text or<br/>missed clock-in] --> B[Model<br/>classifies]
-    B --> C{Schema and<br/>confidence<br/>checks}
-    C -->|unusable after retries| H[Supervisor]
-    C -->|valid| D[State machine<br/>and policy]
-    D -->|needs judgement| H
-    D -->|schedule change| E[Scheduling API<br/>idempotent, audited]
-    D -->|reply| F[Model<br/>drafts wording]
-    F --> G{Output guard}
-    G -->|safe| I[Guard]
-    G -->|violation| J[Approved<br/>fixed text] --> I
+    A[A guard texts in or<br/>misses clock-in] --> B[Model reads<br/>the message]
+    B -->|valid answer| D[Code decides:<br/>state machine<br/>and policy]
+    B -->|no usable answer<br/>in 3 tries| H[Supervisor<br/>takes over]
+    D -->|a person should decide| H
+    D -->|reply or question| F[Model drafts<br/>the wording]
+    D -->|shift is open| R[Code ranks guards<br/>and writes the offer]
+    D -->|call-off or delay| E[Scheduling API<br/>idempotent,<br/>audited]
+    F --> G{Output guard<br/>checks every text}
+    R --> G
+    G -->|safe| S[Sent to the guard<br/>or the replacement]
+    G -->|not safe| J[Approved<br/>fixed text] --> S
+    S -.->|replacement<br/>says yes| E
+
+    classDef model fill:#6a4fb3,stroke:#6a4fb3,color:#fff
+    classDef code fill:#1f5fbf,stroke:#1f5fbf,color:#fff
+    classDef person fill:#9a5b00,stroke:#9a5b00,color:#fff
+    class B,F model
+    class D,R,G,J,E code
+    class H person
 ```
+
+Purple is the model, blue is code, and amber is a person.
 
 - **The model has two narrow jobs:** classify a message into a fixed schema, and reword an approved reply. It has no tools and cannot touch the schedule.
 - **A state machine decides.** Every path is explicit, testable and traced.
