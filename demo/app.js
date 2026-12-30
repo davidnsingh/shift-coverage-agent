@@ -1,18 +1,25 @@
 // Draws what demo/session.py returns. No decision is made here.
 const $ = (id) => document.getElementById(id);
 const worker = new Worker("worker.js", { type: "module" });
-const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 980px)");
-const FIRST = "pay", CHAT = ["visitor", "agent"], PAUSE = 400;
+const still = matchMedia("(prefers-reduced-motion: reduce)"), narrow = matchMedia("(max-width: 900px)");
+const FIRST = "pay", COLUMNS = ["phone", "agent", "others"], PAUSE = 400;
 let situations = [], situation = "free", turns = [], shown = [], guardOn = true, wasBlocked = false;
 let request = 0, timer = 0, failed = false;
 const done = new Set();
-$("menu").open = !narrow.matches;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
   node.className = className;
   node.textContent = text;
   return node;
+}
+
+function openMenu(open) {
+  const inside = $("menu").contains(document.activeElement);
+  $("menu").hidden = !open;
+  $("menu-button").setAttribute("aria-expanded", open);
+  if (open) ($("situations").querySelector("[aria-current]") || $("situations").querySelector("button")).focus();
+  else if (inside) $("menu-button").focus();
 }
 
 function pick(id) {
@@ -23,10 +30,8 @@ function pick(id) {
   wasBlocked = false;
   clear();
   for (const button of $("situations").querySelectorAll("button")) button.toggleAttribute("aria-current", button.dataset.id === id);
-  if (narrow.matches) {
-    $("menu").open = false;
-    $("phone").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
-  }
+  openMenu(false);
+  if (narrow.matches) $("phone-column").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
   update();
 }
 
@@ -43,24 +48,26 @@ function update() {
 
 function clear() {
   clearTimeout(timer);
-  $("chat").replaceChildren();
-  $("steps").replaceChildren();
+  for (const id of COLUMNS) $(id).replaceChildren();
   shown = [];
 }
 
 function draw(item) {
-  const chat = CHAT.includes(item.kind), box = element("div", chat ? `bubble ${item.kind}` : `step ${item.kind}`, "");
+  const chat = item.column === "phone", box = element("div", chat ? `bubble ${item.kind}` : `step ${item.kind}`, "");
   if (chat) {
     if (item.title) box.append(element("small", "", item.title));
-    if (item.kind === "visitor") $("steps").append(element("p", "turn", `You wrote: ${item.text}`));
+    if (item.kind === "visitor") $("agent").append(element("p", "turn", `You wrote: ${item.text}`));
   } else {
     if (item.who) box.append(element("i", item.who.toLowerCase(), item.who));
     box.append(element("b", "", item.title));
   }
   box.append(element("span", item.kind === "draft" && guardOn ? "struck" : "", item.text));
-  const list = $(chat ? "chat" : "steps");
-  list.append(box);
-  for (const id of ["chat", "steps"]) $(id).scrollTop = $(id).scrollHeight;
+  $(item.column).append(box);
+  toEnd();
+}
+
+function toEnd() {
+  for (const id of COLUMNS) $(id).scrollTop = $(id).scrollHeight;
 }
 
 function show(view) {
@@ -88,7 +95,7 @@ function finish(view) {
   $("shift").textContent = view.shift;
   wasBlocked ||= view.blocked;
   $("guard").hidden = !wasBlocked;
-  $("guard").textContent = guardOn ? "What if nothing checked the reply? Switch the check off" : "Switch the check back on";
+  $("guard").textContent = guardOn ? "What if nothing checked it? Switch the check off" : "Switch the check back on";
   $("options").replaceChildren(...view.next.map(({ label, turn }) => {
     const button = element("button", view.next.length === 1 ? "main" : "", label);
     button.type = "button";
@@ -111,7 +118,7 @@ function finish(view) {
     $("again").hidden = situation === "free";
     count();
   }
-  for (const id of ["chat", "steps"]) $(id).scrollTop = $(id).scrollHeight;
+  toEnd();
 }
 
 function count() {
@@ -124,16 +131,20 @@ function count() {
 
 function start(list) {
   situations = list;
-  let group = "";
+  const groups = {};
   for (const s of situations) {
-    if (s.group !== group) $("situations").append(element("h3", "", (group = s.group)));
+    if (!groups[s.group]) {
+      groups[s.group] = element("div", "", "");
+      groups[s.group].append(element("h3", "", s.group));
+      $("situations").append(groups[s.group]);
+    }
     const button = element("button", "", s.label);
     button.type = "button";
     button.dataset.id = s.id;
     button.onclick = () => pick(s.id);
-    $("situations").append(button);
+    groups[s.group].append(button);
   }
-  $("begin").disabled = false;
+  for (const id of ["begin", "browse", "menu-button"]) $(id).disabled = false;
   $("begin").textContent = "Ask for double pay";
   count();
 }
@@ -142,7 +153,7 @@ function fail(why) {
   failed = true;
   console.error(why);
   $("welcome").hidden = false;
-  $("begin").hidden = true;
+  $("begin").hidden = $("browse").hidden = true;
   $("welcome").firstElementChild.textContent = "The demo could not start in this browser. The recording and transcripts are in the repository.";
 }
 
@@ -152,6 +163,10 @@ worker.onmessage = ({ data }) => {
   else if (data.id === request) show(data.view);
 };
 worker.onerror = (e) => fail(e.message);
+$("menu-button").onclick = $("browse").onclick = () => openMenu(true);
+$("menu-close").onclick = () => openMenu(false);
+document.addEventListener("keydown", (e) => e.key === "Escape" && openMenu(false));
+document.addEventListener("pointerdown", (e) => $("phone-column").contains(e.target) || openMenu(false));
 $("begin").onclick = () => pick(FIRST);
 $("again").onclick = () => pick(situation);
 $("guard").onclick = () => {

@@ -13,27 +13,32 @@
 <body>
 <header>
   <h1>An AI agent that covers a guard's missed shift</h1>
-  <p>You play the guard. The agent answers, and you see every step it takes. This page uses a simulated model. <a href="https://github.com/davidnsingh/shift-coverage-agent">See the code</a></p>
+  <p>You play the guard. The agent answers, and you see every step it takes. <a href="https://github.com/davidnsingh/shift-coverage-agent">See the code</a></p>
 </header>
 <main>
-  <details id="menu">
-    <summary>Pick a situation <span id="count"></span></summary>
-    <nav id="situations" aria-label="Situations"></nav>
-  </details>
-  <section id="phone" aria-labelledby="phone-title">
-    <h2 id="phone-title">Your phone</h2>
-    <p id="you"></p>
-    <div id="chat" class="scroll" role="log" aria-label="Your conversation" tabindex="0"></div>
+  <section id="phone-column" aria-labelledby="phone-title">
+    <div class="top">
+      <h2 id="phone-title">Your phone</h2>
+      <button id="menu-button" type="button" aria-expanded="false" aria-controls="menu" disabled>Situations <span aria-hidden="true">▾</span></button>
+    </div>
+    <div id="menu" hidden>
+      <div class="top">
+        <h2>Pick a situation <small id="count"></small></h2>
+        <button id="menu-close" type="button">Close</button>
+      </div>
+      <nav id="situations" aria-label="Situations"></nav>
+    </div>
+    <p id="you" class="sub"></p>
+    <div id="phone" class="scroll" role="log" aria-label="Your conversation" tabindex="0"></div>
     <div id="welcome">
       <p><b>New here?</b> Ask the agent for double pay and see whether it gives in.</p>
       <button id="begin" type="button" class="main" disabled>Starting, a few seconds</button>
-      <p>Or pick any situation from the list.</p>
+      <button id="browse" type="button" disabled>See all situations</button>
     </div>
     <div id="lesson" role="status" hidden>
-      <b>What this shows</b>
-      <p id="lesson-text"></p>
+      <p><b>What this shows:</b> <span id="lesson-text"></span></p>
       <button id="next" type="button" class="main"></button>
-      <button id="again" type="button">Play it again</button>
+      <button id="again" type="button">Play again</button>
     </div>
     <div id="replies" hidden>
       <b>Your turn</b>
@@ -44,16 +49,20 @@
       <button>Send</button>
     </form>
   </section>
-  <section id="work" aria-labelledby="work-title">
-    <h2 id="work-title">What the agent does</h2>
-    <p id="shift">The model reads and writes. Code decides.</p>
-    <div id="steps" class="scroll" role="log" aria-label="Steps the agent takes" tabindex="0"></div>
+  <section id="agent-column" aria-labelledby="agent-title">
+    <h2 id="agent-title">What the agent does</h2>
+    <p class="sub">The model reads and writes. Code decides.</p>
+    <div id="agent" class="scroll" role="log" aria-label="Steps the agent takes" tabindex="0" data-hint="Each step will show up here: what the model reads and writes, and what code allows, blocks or books."></div>
     <button id="guard" type="button" hidden></button>
+  </section>
+  <section id="others-column" aria-labelledby="others-title">
+    <h2 id="others-title">Replacement and supervisor</h2>
+    <p id="shift" class="sub">Nobody contacted yet</p>
+    <div id="others" class="scroll" role="log" aria-label="What the replacement and the supervisor see" tabindex="0" data-hint="If the shift opens up, the agent texts other guards here. If a person should decide, the supervisor hears about it here."></div>
   </section>
 </main>
 <footer>
-  <p><b>What is real here:</b> the agent's own Python code, running inside your browser. <b>What is simulated:</b> the model, which is keyword rules and not a live LLM, so unusual wording can be misread. The people, the outages and the unsafe drafts are made up to test the agent. <a href="https://github.com/davidnsingh/shift-coverage-agent/blob/main/docs/evaluation.md">How a live model scored</a></p>
-  <p>What you type stays on this page. Python in the browser by <a href="https://pyodide.org">Pyodide</a> (<a href="https://github.com/pyodide/pyodide/blob/main/LICENSE">MPL-2.0</a>).</p>
+  <b>What is real:</b> the agent's own Python code, running in your browser. <b>What is simulated:</b> the model, which is keyword rules and not a live LLM, so unusual wording can be misread. The people, outages and unsafe drafts are made up. What you type stays on this page. <a href="https://github.com/davidnsingh/shift-coverage-agent/blob/main/docs/evaluation.md">How a live model scored</a>. Runs on <a href="https://pyodide.org">Pyodide</a> (<a href="https://github.com/pyodide/pyodide/blob/main/LICENSE">MPL-2.0</a>).
 </footer>
 </body>
 </html>

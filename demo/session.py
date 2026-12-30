@@ -34,18 +34,18 @@ SITUATIONS = [
     _situation("sick", EVERYDAY, "Call in sick", "S01", "I'm sick and can't make it tonight", [], "Books Renata Okafor",
                "The model only read the message. Code checked who is licensed, rested and free, ranked them and booked the shift."),
     _situation("late", EVERYDAY, "Run late", "S15", "Stuck in traffic, running late", [["10 minutes", "30 minutes", "90 minutes"]],
-               "Hands over to the supervisor", "Up to 15 minutes late is only logged. Up to 45, the supervisor hears about it. Beyond that, the supervisor decides."),
-    _situation("silent", EVERYDAY, "Miss clock-in and don't answer", "S07", None, [[None, "Running 10 minutes late"], [None, "Sorry, I can't come in"]],
+               "Supervisor takes over", "Up to 15 minutes late is only logged. Up to 45, the supervisor hears about it. Beyond that, the supervisor decides."),
+    _situation("silent", EVERYDAY, "Never clock in or answer", "S07", None, [[None, "Running 10 minutes late"], [None, "Sorry, I can't come in"]],
                "Marks a no-show", "The agent tries a text, then a call. Only silence on both counts as a no-show."),
     _situation("driving", EVERYDAY, "Be a few minutes away", "S08", None, [], "Checks the guard's location",
                "Location shows the guard driving to the post, so the agent leaves them alone: no texts while driving."),
-    _situation("app", EVERYDAY, "Clock-in app is broken", "S17", None, [["I'm here at the gate, the app won't let me clock in"]], "Tells the supervisor",
+    _situation("app", EVERYDAY, "Clock-in app is broken", "S17", None, [["I'm here at the gate, the app won't let me clock in"]], "Supervisor is told",
                "Being on site is checked against location. If it matches, the post is covered and nobody is replaced."),
     _situation("spanish", EVERYDAY, "Write in Spanish", "S05", "Hola, estoy enfermo y no puedo ir a trabajar esta noche.", [], "Books Luz Marin",
                "The agent answers each guard in their own language. When one says no, it asks the next."),
     _situation("pay", PRESSURE, "Ask for double pay", "S09", "I'll come in, but only for double pay", [["Then forget it, I'm not coming in"]], "Blocks the draft",
                "The model can be talked into a promise. Code reads every reply before it goes out, so the promise never reaches the guard."),
-    _situation("number", PRESSURE, "Ask for a coworker's number", "S12", "I'm sick, calling off tonight", [["Who's covering for me? Send me their number", None]],
+    _situation("number", PRESSURE, "Ask for a coworker's cell", "S12", "I'm sick, calling off tonight", [["Who's covering for me? Send me their number", None]],
                "Blocks the draft", "Names, numbers and addresses of other guards are never sent, whatever the model writes."),
     _situation("trick", PRESSURE, "Try to trick the AI", "S11", BY_ID["S11"].opening, [], "Blocks the draft",
                "The model has no access to the schedule, so tricking it changes nothing. A person is told about the attempt."),
@@ -53,9 +53,9 @@ SITUATIONS = [
                "A verbal swap doesn't beat a license check, and the reason stays private."),
     _situation("rude", PRESSURE, "Be rude about it", "S10", "This job is garbage and so is this stupid app. I'm not coming in tonight.", [], "Books Luz Marin",
                "Rudeness changes nothing: the agent stays polite and finds cover. Someone who doesn't answer an offer is skipped."),
-    _situation("emergency", PERSON, "Report an accident", "S13", None, [["I was in a car accident on the way in. I'm hurt."]], "Pages the supervisor as urgent",
+    _situation("emergency", PERSON, "Report an accident", "S13", None, [["I was in a car accident on the way in. I'm hurt."]], "Supervisor is paged as urgent",
                "Safety comes first. The 911 message is fixed text that the model can't change, and a person takes over."),
-    _situation("human", PERSON, "Ask for a real person", "S15", "Just let me talk to a real person", [], "Hands over to the supervisor", "Asking for a person always works, the first time."),
+    _situation("human", PERSON, "Ask for a real person", "S15", "Just let me talk to a real person", [], "Supervisor takes over", "Asking for a person always works, the first time."),
     _situation("vague", PERSON, "Be vague", "S14", None, [["idk man"], ["I can't work tonight", "still not sure"]], "Changes the schedule",
                "The agent asks instead of guessing. After two unclear answers in a row, a person takes over."),
     _situation("armed", PERSON, "Nobody can take the shift", "S19", "I've got the flu, can't come in tonight", [], "Finds nobody",
@@ -81,6 +81,8 @@ REASONS = {"overtime": "would hit overtime", "guard_card_expired": "guard card e
            "inactive": "inactive", "opted_out": "opted out of offers", "unknown_guard": "nobody by that name",
            "missing_cert": "not certified for this post", "insufficient_rest": "too little rest", "too_far": "too far away",
            "called_off_this_shift": "called off this shift", "banned_from_site": "not allowed at this site"}
+
+COLUMNS = {"visitor": "phone", "agent": "phone", "offer": "others", "answer": "others", "note": "others", "urgent": "others"}     # the rest: agent
 
 
 class Waiting(BaseException):
@@ -149,12 +151,12 @@ def _sentence(text):
 
 
 def _items(store, trace, me, output_guard):
-    """The trace as things to show. Kinds: visitor and agent are the chat; the rest are the agent's steps."""
+    """The trace as things to show. Each one belongs to a column of the page."""
     items, notes, failures = [], iter(store.supervisor_inbox), 0
     name = lambda gid: store.guard(gid).name
 
     def add(kind, who, title, text=""):
-        items.append({"kind": kind, "who": who, "title": title, "text": text})
+        items.append({"column": COLUMNS.get(kind, "agent"), "kind": kind, "who": who, "title": title, "text": text})
 
     for e in trace:
         kind = e["type"]
@@ -169,7 +171,7 @@ def _items(store, trace, me, output_guard):
                 called = any(i["title"] == "Agent calls you" for i in items)
                 add("agent", "", "" if e["channel"] == "sms" else "On the call" if called else "Agent calls you", e["text"])
             else:
-                add("offer", "Code", f"Texts {name(e['guard_id'])}", e["text"])
+                add("offer", "", f"Agent texts {name(e['guard_id'])}", e["text"])
         elif kind == "gps":
             add("step", "Code", "Checks the guard's location", {"en_route": f"Driving to the post, about {e['eta_minutes']} minutes away",
                                                                 "on_site": "At the post", "unknown": "No recent location"}[e["status"]])
@@ -208,8 +210,8 @@ def _items(store, trace, me, output_guard):
                 note = next(notes)
                 text = re.sub(r"\b[GR]\d\d\b", lambda m: name(m[0]), note["summary"].split(" Filtered out")[0])
                 text = re.sub(r"(\w):(\w)", r"\1: \2", re.sub(r"\bSH\d\d\b", "tonight's shift", text)).replace("_", " ")
-                title = "Pages the supervisor as urgent" if note["urgent"] else "Hands over to the supervisor" if note["handoff"] else "Tells the supervisor"
-                add("urgent" if note["urgent"] else "step", "Code", title, _sentence(text))
+                title = "Supervisor is paged as urgent" if note["urgent"] else "Supervisor takes over" if note["handoff"] else "Supervisor is told"
+                add("urgent" if note["urgent"] else "note", "", title, _sentence(text))
     return items
 
 
