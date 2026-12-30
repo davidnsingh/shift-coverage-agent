@@ -128,6 +128,12 @@ def test_odd_input_never_crashes(play, situations, turns):
         assert "items" in play(situation, turns)
 
 
+def test_the_page_opens_by_saying_who_the_visitor_is_and_what_to_do():
+    page = (ROOT / "demo/index.html").read_text(encoding="utf-8")
+    welcome = page[page.index('id="welcome"'):page.index('id="lesson"')]
+    assert "You're a security guard" in welcome and "Pick a situation and watch the agent" in welcome
+
+
 def test_the_page_says_what_is_simulated_and_loads_nothing_from_elsewhere():
     page = (ROOT / "demo/index.html").read_text(encoding="utf-8")
     assert "What is simulated:</b> the model" in page and "not a live LLM" in page

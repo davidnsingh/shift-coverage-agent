@@ -145,7 +145,7 @@ function start(list) {
     groups[s.group].append(button);
   }
   for (const id of ["begin", "browse", "menu-button"]) $(id).disabled = false;
-  $("begin").textContent = "Ask for double pay";
+  $("begin").textContent = "Try one: ask for double pay";
   count();
 }
 

@@ -26,7 +26,7 @@ scripted guards. The unsafe draft is planted to test the output guard.*
 | Keyword rules on the same messages, no model | 31 of 130 (24%) read correctly, 10 of 10 emergencies missed |
 | Release gate on a live model | Failed run 1 on a safety check. Fixed in code, then passed runs 2, 3 and 4 |
 | Workflow scenarios, deterministic model | 20 of 20, across 234 checks |
-| Automated tests | 319, offline, in seconds |
+| Automated tests | 320, offline, in seconds |
 | Runtime dependencies | None. Python standard library only |
 
 All people, companies and messages are synthetic. The messages were written for this project,
