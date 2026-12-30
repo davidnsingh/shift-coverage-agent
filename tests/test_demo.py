@@ -1,11 +1,9 @@
 """The README pictures must show what the code does today, and say what is simulated."""
+import re
 import runpy
-from html import unescape
 from pathlib import Path
 
 import pytest
-
-from calloff_agent.scenarios import BY_ID, run_scenario
 
 ROOT = Path(__file__).resolve().parents[1]
 README = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -16,27 +14,35 @@ def demo():
     return runpy.run_path(str(ROOT / "scripts/render_demo.py"))
 
 
-@pytest.fixture(scope="module")
-def frames(demo):
-    return [unescape(page) for page, _ in demo["story"]()]
+def test_the_recording_plays_the_live_demo_from_the_promise_to_the_replacement(demo):
+    """The GIF is the demo page itself. These are the steps it clicks through, in the order the page shows them."""
+    view = demo["recorded"]()
+    titles = [i["title"] for i in view["items"]]
+    order = [titles.index(t) for t in ("Drafts a reply", "Blocks the draft", "Changes the schedule", "Agent texts Renata Okafor", "Books Renata Okafor")]
+    assert order == sorted(order) and view["over"]
+    assert "$42.00" in view["items"][order[0]]["text"]
+    assert not [i for i in view["items"] if i["kind"] == "agent" and "$42.00" in i["text"]]
 
 
-def test_the_recording_shows_every_word_that_was_sent_or_blocked(frames):
-    trace = run_scenario(BY_ID["S09"]).agent.trace
-    said = [e["text"] for e in trace if e["type"] == "msg" and e["text"]]
-    blocked = [e["blocked_text"] for e in trace if e["type"] == "guardrail_block"]
-    assert len(said) == 7 and len(blocked) == 1
-    assert not [text for text in said + blocked if text not in frames[-1]]
+def test_every_caption_belongs_to_a_step_that_happens(demo):
+    titles = {i["title"] for i in demo["recorded"]()["items"]}
+    assert set(demo["CAPTIONS"]) <= titles
 
 
-def test_the_block_comes_before_the_reply_and_the_replacement_comes_last(frames):
-    first = lambda text: next(n for n, page in enumerate(frames) if text in page)
-    assert first("double pay at $42.00/hr") < first("Blocked by code") < first("I can't change pay") < first("Shift covered")
+def test_the_recording_and_the_readme_say_what_is_simulated(demo):
+    assert "simulated model" in demo["DISCLOSURE"]
+    caption = README[README.index("docs/images/demo.gif"):README.index("| Evidence |")]
+    assert "simulated model" in caption and "planted" in caption
 
 
-def test_every_frame_says_what_is_simulated(frames):
-    assert all("Simulated model and guards, real agent code" in page for page in frames)
-    assert all("unsafe draft is planted" in page for page in frames)
+def test_the_diagram_shows_the_replacement_and_checks_every_text():
+    diagram = README[README.index("```mermaid"):README.index("```", README.index("```mermaid") + 3)]
+    node = dict(re.findall(r"(\w+)[\[{]([^\]}]+)[\]}]", diagram))
+    find = lambda words: next(k for k, label in node.items() if words in label)
+    edges = {(a, b) for a, b in re.findall(r"^\s*(\w+)\S*.*?-+\.?->(?:\|[^|]*\|)?\s*(\w+)", diagram, flags=re.M)}
+    ranks, guard, sent, schedule = find("ranks"), find("Output guard"), find("replacement"), find("Scheduling API")
+    assert (ranks, guard) in edges and (find("drafts"), guard) in edges and (sent, schedule) in edges
+    assert not [a for a, b in edges if b == sent and a not in (guard, find("fixed text"))]
 
 
 def test_the_pictures_were_made_from_the_current_code(demo):
