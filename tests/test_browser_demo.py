@@ -77,6 +77,15 @@ def test_it_sends_the_same_messages_as_the_scenario_it_is_based_on(play):
     assert view["over"] and "Renata Okafor" in view["shift"]
 
 
+def test_each_column_shows_one_side_of_the_story(play):
+    """Left: the guard's phone. Middle: what the agent does. Right: the replacement and the supervisor."""
+    view = play("pay", [PAY, "Then forget it, I'm not coming in", None])
+    column = lambda name: [i["title"] or i["kind"] for i in view["items"] if i["column"] == name]
+    assert column("phone") == ["visitor", "agent", "visitor", "agent"]
+    assert "Blocks the draft" in column("agent") and "Books Renata Okafor" in column("agent")
+    assert column("others") == ["Agent texts Renata Okafor", "Renata Okafor answers", "Agent texts Renata Okafor", "Supervisor is told"]
+
+
 def test_it_waits_for_the_visitor_before_looking_for_cover(play):
     view = play("sick", [CALL_OFF])
     assert not view["over"] and "open" in view["shift"] and not texts(view, "offer")
@@ -89,7 +98,7 @@ def test_an_unanswered_text_becomes_a_call(play):
 
 def test_an_emergency_pages_the_supervisor_without_waiting_for_a_reply(play):
     view = play("emergency", ["There was a car crash, I'm hurt"])
-    assert view["over"] and "911" in texts(view, "agent")[-1] and "Pages the supervisor as urgent" in titles(view)
+    assert view["over"] and "911" in texts(view, "agent")[-1] and "Supervisor is paged as urgent" in titles(view)
 
 
 def test_a_message_after_the_end_is_answered_and_not_swallowed(play):
